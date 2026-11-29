@@ -941,9 +941,9 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   bottom: 6px;
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(15, 15, 17, 0.85);
+  background: rgba(16, 12, 28, 0.88);
   border: 1px solid var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-light);
   font-size: 10px;
   font-weight: 600;
   pointer-events: none;
@@ -953,23 +953,23 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   position: relative;
   border-radius: 12px;
   background: var(--panel);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--line);
   overflow: hidden;
   transition: box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .rh-node-wrap:hover .rh-surface {
-  box-shadow: 0 0 0 1.5px rgba(204, 255, 0, 0.58), 0 0 10px rgba(204, 255, 0, 0.25);
+  box-shadow: 0 0 0 1.5px rgba(168, 85, 247, 0.62), 0 0 14px rgba(139, 92, 246, 0.28);
 }
 
 .rh-node-wrap.selected .rh-surface {
-  border-color: #9e9e9e;
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5), 0 12px 32px rgba(0, 0, 0, 0.55);
+  border-color: var(--accent-light);
+  box-shadow: 0 0 0 1.5px rgba(192, 132, 252, 0.68), 0 12px 32px rgba(109, 40, 217, 0.34);
 }
 
 .rh-node-wrap.drop-ready .rh-surface {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(204, 255, 0, 0.7), 0 0 16px rgba(204, 255, 0, 0.3);
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.78), 0 0 20px rgba(168, 85, 247, 0.38);
 }
 
 .rh-handle {
@@ -987,15 +987,15 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   left: -7px;
   width: 13px;
   height: 13px;
-  border: 1.5px solid rgba(255, 255, 255, 0.55);
-  background: #171717;
+  border: 1.5px solid rgba(216, 180, 254, 0.6);
+  background: var(--panel);
   cursor: crosshair;
 }
 
 .rh-handle-in.ready,
 .rh-handle-in:hover {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--accent-light);
+  background: var(--accent-strong);
   transform: translateY(-50%) scale(1.25);
 }
 
@@ -1003,25 +1003,25 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   right: -13px;
   width: 22px;
   height: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  background: rgba(29, 29, 31, 0.96);
-  color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(216, 180, 254, 0.32);
+  background: var(--toolbar-surface);
+  color: rgba(247, 244, 255, 0.9);
   cursor: crosshair;
-  opacity: 0.75;
+  opacity: 0.78;
 }
 
 .rh-node-wrap:hover .rh-handle-out,
 .rh-node-wrap.selected .rh-handle-out,
 .rh-handle-out.connecting {
   opacity: 1;
-  border-color: rgba(255, 255, 255, 0.6);
+  border-color: rgba(216, 180, 254, 0.68);
 }
 
 .rh-handle-out:hover,
 .rh-handle-out.connecting {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #11130a;
+  background: var(--accent-strong);
+  border-color: var(--accent-light);
+  color: var(--accent-fg);
   transform: translateY(-50%) scale(1.12);
 }
 
@@ -1259,9 +1259,9 @@ function onVideoControlsPointerDown(event: PointerEvent) {
 }
 
 .err-copy-btn.copied {
-  border-color: rgba(204, 255, 0, 0.6);
-  background: rgba(204, 255, 0, 0.16);
-  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-light);
 }
 
 .err-text {
@@ -1281,7 +1281,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   position: absolute;
   inset: 0;
   z-index: 6;
-  background: rgba(15, 16, 20, 0.88);
+  background: rgba(14, 10, 26, 0.88);
   backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
@@ -1296,7 +1296,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   position: relative;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #9be600, #ccff00, #e8ff85);
+  background: linear-gradient(90deg, #7c3aed, #a855f7, #d8b4fe);
   transition: width 0.85s ease-out;
   overflow: hidden;
 }
@@ -1321,7 +1321,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
 .generic-preview {
   width: 100%;
   height: 168px;
-  background: #0d0d0f;
+  background: var(--bg-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1428,9 +1428,9 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   max-width: 122px;
   padding: 2px 6px;
   border-radius: 6px;
-  background: rgba(204, 255, 0, 0.1);
-  border: 1px solid rgba(204, 255, 0, 0.28);
-  color: rgba(255, 255, 255, 0.88);
+  background: rgba(168, 85, 247, 0.14);
+  border: 1px solid rgba(192, 132, 252, 0.34);
+  color: rgba(247, 244, 255, 0.9);
   font-size: 10.5px;
   white-space: nowrap;
   overflow: hidden;
@@ -1438,7 +1438,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
 }
 
 .img-ref-chip b {
-  color: var(--accent);
+  color: var(--accent-light);
   font-weight: 600;
 }
 
@@ -1459,8 +1459,8 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   margin-left: 4px;
   padding: 1px 5px;
   border-radius: 999px;
-  background: rgba(204, 255, 0, 0.14);
-  color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-light);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }

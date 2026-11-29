@@ -1213,10 +1213,10 @@ function handleSubmit() {
 }
 
 .composer-card {
-  background: rgba(26, 26, 28, 0.97);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(22, 16, 38, 0.97);
+  border: 1px solid var(--line-strong);
   border-radius: 20px;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);
+  box-shadow: 0 20px 52px rgba(7, 3, 20, 0.64);
   backdrop-filter: blur(24px);
   padding: 13px 16px 12px;
   display: flex;
@@ -1434,8 +1434,8 @@ function handleSubmit() {
 
 .add-ref-btn:hover {
   border-color: var(--accent);
-  color: var(--accent);
-  background: rgba(204, 255, 0, 0.06);
+  color: var(--accent-light);
+  background: rgba(168, 85, 247, 0.1);
 }
 
 /* Mention Prompt Editor */
@@ -1466,12 +1466,12 @@ function handleSubmit() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--accent);
+  color: var(--accent-light);
   font-weight: 600;
   padding: 0 3px;
   margin: 0 1px;
   border-radius: 5px;
-  background: rgba(204, 255, 0, 0.09);
+  background: rgba(168, 85, 247, 0.16);
   vertical-align: baseline;
 }
 
@@ -1506,7 +1506,7 @@ function handleSubmit() {
   overflow-y: auto;
   padding: 6px;
   border-radius: 14px;
-  background: rgba(24, 24, 26, 0.98);
+  background: rgba(22, 16, 38, 0.98);
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
   z-index: 80;
@@ -1577,7 +1577,7 @@ function handleSubmit() {
   gap: 6px;
   padding: 8px 10px;
   border-radius: 12px;
-  background: rgba(204, 255, 0, 0.07);
+  background: rgba(168, 85, 247, 0.1);
   border: 1px solid var(--accent-border);
 }
 
@@ -1699,7 +1699,7 @@ function handleSubmit() {
   bottom: calc(100% + 10px);
   left: 0;
   border-radius: 16px;
-  background: #1c1c1e;
+  background: var(--panel-2);
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
   padding: 10px;
@@ -1717,8 +1717,8 @@ function handleSubmit() {
   align-items: center;
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(204, 255, 0, 0.14);
-  color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-light);
   font-size: 10.5px;
   font-weight: 600;
   line-height: 1.4;
@@ -1918,17 +1918,20 @@ function handleSubmit() {
   height: 32px;
   padding: 0 5px 0 13px;
   border-radius: 999px;
-  border: 0;
+  border: 1px solid rgba(216, 180, 254, 0.28);
   background: var(--action-surface);
   color: var(--action-ink);
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.38);
   font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 
 .submit-pill:hover:not(:disabled) {
-  background: #e8e8e8;
+  background: var(--action-surface-hover);
+  box-shadow: 0 6px 18px rgba(168, 85, 247, 0.5);
 }
 
 .submit-pill:disabled {
@@ -1937,8 +1940,8 @@ function handleSubmit() {
 }
 
 .price-spark {
-  color: #171719;
-  opacity: 0.75;
+  color: #ffffff;
+  opacity: 0.92;
 }
 
 .price-text {
@@ -1950,7 +1953,7 @@ function handleSubmit() {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #171719;
+  background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -2061,7 +2064,7 @@ function handleSubmit() {
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #141416;
+  background: var(--panel);
   cursor: pointer;
 }
 
@@ -2122,8 +2125,8 @@ function handleSubmit() {
   right: 6px;
   padding: 1px 6px;
   border-radius: 5px;
-  background: var(--accent);
-  color: #11130a;
+  background: var(--accent-strong);
+  color: var(--accent-fg);
   font-size: 10px;
   font-weight: 700;
 }

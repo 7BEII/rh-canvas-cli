@@ -201,19 +201,22 @@ async function handleQuickUpload(event: Event) {
   border: 0;
   background: var(--action-surface);
   color: var(--action-ink);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
   display: grid;
   place-items: center;
   margin-bottom: 6px;
-  transition: transform 0.18s ease, background 0.15s ease;
+  transition: transform 0.18s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .add-circle-btn:hover {
-  background: #e8e8e8;
+  background: var(--action-surface-hover);
+  box-shadow: 0 6px 16px rgba(168, 85, 247, 0.48);
 }
 
 .add-circle-btn.open {
   transform: rotate(45deg);
-  background: var(--accent);
+  background: var(--accent-strong);
+  color: var(--accent-fg);
 }
 
 .dock-btn {
@@ -240,7 +243,7 @@ async function handleQuickUpload(event: Event) {
   width: 214px;
   padding: 8px;
   border-radius: 16px;
-  background: rgba(25, 25, 27, 0.98);
+  background: rgba(23, 18, 40, 0.98);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   backdrop-filter: blur(20px);
@@ -275,16 +278,16 @@ async function handleQuickUpload(event: Event) {
 }
 
 .pop-item.featured {
-  background: rgba(204, 255, 0, 0.08);
+  background: rgba(168, 85, 247, 0.12);
   color: #ffffff;
 }
 
 .pop-item.featured:hover {
-  background: rgba(204, 255, 0, 0.16);
+  background: rgba(168, 85, 247, 0.22);
 }
 
 .lime-icon {
-  color: var(--accent);
+  color: var(--accent-light);
 }
 
 .pop-divider {

@@ -800,14 +800,14 @@ defineExpose({ fitToContainer, addNodeAtCenter, handleAutoLayout });
   z-index: 3;
   padding: 2px 6px;
   border-radius: 6px;
-  background: var(--accent);
-  color: #111;
+  background: var(--accent-strong);
+  color: var(--accent-fg);
   font-size: 10.5px;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.48);
 }
 
 .edge-path.draft {
@@ -867,8 +867,8 @@ defineExpose({ fitToContainer, addNodeAtCenter, handleAutoLayout });
 .marquee-box {
   position: absolute;
   z-index: 40;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(192, 132, 252, 0.6);
+  background: rgba(168, 85, 247, 0.14);
   border-radius: 4px;
   pointer-events: none;
 }
@@ -879,7 +879,7 @@ defineExpose({ fitToContainer, addNodeAtCenter, handleAutoLayout });
   width: 204px;
   padding: 7px;
   border-radius: 14px;
-  background: rgba(25, 25, 27, 0.98);
+  background: rgba(23, 18, 40, 0.98);
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
   display: grid;
@@ -979,7 +979,7 @@ defineExpose({ fitToContainer, addNodeAtCenter, handleAutoLayout });
 
 .zoom-slider {
   width: 66px;
-  accent-color: #ffffff;
+  accent-color: var(--accent);
   margin-left: 4px;
 }
 
@@ -1015,7 +1015,7 @@ defineExpose({ fitToContainer, addNodeAtCenter, handleAutoLayout });
   width: 186px;
   padding: 8px;
   border-radius: 14px;
-  background: rgba(24, 24, 26, 0.94);
+  background: var(--toolbar-surface);
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
   z-index: 45;
@@ -1033,7 +1033,7 @@ defineExpose({ fitToContainer, addNodeAtCenter, handleAutoLayout });
   position: relative;
   height: 98px;
   border-radius: 8px;
-  background: #0d0d0f;
+  background: var(--bg-primary);
   border: 1px solid var(--line);
   overflow: hidden;
 }

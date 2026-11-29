@@ -511,8 +511,8 @@ async function handleSave() {
 }
 
 .test-banner.ok {
-  background: rgba(204, 255, 0, 0.12);
-  color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-light);
   border: 1px solid var(--accent-border);
 }
 

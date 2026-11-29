@@ -17,7 +17,7 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     description:
       '已内置全部 13 份原画布真实本地素材（人物三视图、人脸/造型参考、8 张实景图、深度动作参考 MP4、古风背景音乐 MP3），支持直接调用火山方舟官方 Seedance API 一键出片。',
     badge: 'Seedance 全能参考',
-    accent: '#ccff00',
+    accent: '#a855f7',
     steps: ['13 份内置真实素材', '全能参考 @编排', '火山方舟 Seedance', '成片直出'],
     build: () => {
       const char3 = id('n', 1);

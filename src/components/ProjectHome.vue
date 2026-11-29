@@ -465,8 +465,8 @@ function formatTime(iso: string) {
           <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
             <rect x="3" y="4.5" width="8" height="8" rx="2.5" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.8" />
             <rect x="3" y="15.5" width="8" height="8" rx="2.5" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.8" />
-            <rect x="17" y="9.5" width="8" height="9" rx="2.5" fill="#ccff00" />
-            <path d="M11 8.5C14.2 8.5 13.8 14 17 14" stroke="#ccff00" stroke-width="1.8" stroke-linecap="round" />
+            <rect x="17" y="9.5" width="8" height="9" rx="2.5" fill="#a855f7" />
+            <path d="M11 8.5C14.2 8.5 13.8 14 17 14" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" />
             <path d="M11 19.5C14.2 19.5 13.8 14 17 14" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" />
           </svg>
         </div>
@@ -961,7 +961,8 @@ function formatTime(iso: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
   padding: 18px 26px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
@@ -977,12 +978,12 @@ function formatTime(iso: string) {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(145deg, #23252a 0%, #141518 100%);
-  border: 1px solid rgba(204, 255, 0, 0.32);
+  background: linear-gradient(145deg, #271e46 0%, #151026 100%);
+  border: 1px solid rgba(168, 85, 247, 0.38);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 6px 18px rgba(0, 0, 0, 0.45),
-    0 0 16px rgba(204, 255, 0, 0.12);
+    inset 0 1px 0 rgba(216, 180, 254, 0.14),
+    0 6px 18px rgba(7, 4, 20, 0.5),
+    0 0 18px rgba(168, 85, 247, 0.2);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1035,7 +1036,8 @@ function formatTime(iso: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   padding: 14px 26px;
   border-bottom: 1px solid var(--line);
 }
@@ -1104,7 +1106,7 @@ function formatTime(iso: string) {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 26px;
-  background: rgba(204, 255, 0, 0.06);
+  background: rgba(168, 85, 247, 0.08);
   border-bottom: 1px solid var(--accent-border);
 }
 
@@ -1195,8 +1197,40 @@ function formatTime(iso: string) {
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(192px, 224px));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (min-width: 1520px) {
+  .card-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1860px) {
+  .card-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .card-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .proj-card {
@@ -1211,7 +1245,7 @@ function formatTime(iso: string) {
 }
 
 .proj-card.online-card {
-  border-color: rgba(204, 255, 0, 0.22);
+  border-color: rgba(168, 85, 247, 0.28);
 }
 
 .proj-card:hover {
@@ -1229,7 +1263,7 @@ function formatTime(iso: string) {
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
-  background: radial-gradient(circle at 20% 20%, rgba(116, 213, 139, 0.14), transparent 60%), var(--panel-2);
+  background: radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.2), transparent 60%), var(--panel-2);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -1279,9 +1313,9 @@ function formatTime(iso: string) {
 }
 
 .select-check.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #111317;
+  background: var(--accent-strong);
+  border-color: var(--accent-light);
+  color: var(--accent-fg);
 }
 
 .stage-badge {
@@ -1296,9 +1330,9 @@ function formatTime(iso: string) {
 }
 
 .stage-badge.online {
-  background: rgba(20, 24, 16, 0.82);
-  border: 1px solid rgba(204, 255, 0, 0.45);
-  color: var(--accent);
+  background: rgba(26, 16, 46, 0.86);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-light);
 }
 
 .proj-actions {
@@ -1319,12 +1353,12 @@ function formatTime(iso: string) {
   width: 27px;
   min-height: 27px;
   padding: 0;
-  background: rgba(17, 19, 23, 0.85);
+  background: rgba(20, 15, 36, 0.88);
 }
 
 .proj-actions .btn.publish {
-  color: var(--accent);
-  border-color: rgba(204, 255, 0, 0.35);
+  color: var(--accent-light);
+  border-color: var(--accent-border);
 }
 
 .proj-actions .btn.warn {
@@ -1412,9 +1446,9 @@ function formatTime(iso: string) {
   min-width: 196px;
   padding: 6px;
   border-radius: 12px;
-  background: rgba(24, 26, 31, 0.96);
+  background: var(--toolbar-surface);
   border: 1px solid var(--line-strong);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 14px 36px rgba(6, 3, 18, 0.62);
   backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;

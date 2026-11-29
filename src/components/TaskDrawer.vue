@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
   max-width: calc(100vw - 32px);
   border-radius: 16px;
   border: 1px solid var(--line-strong);
-  background: rgba(24, 24, 27, 0.96);
+  background: var(--toolbar-surface);
   backdrop-filter: blur(20px);
   box-shadow: var(--shadow);
   display: flex;
@@ -545,9 +545,9 @@ onBeforeUnmount(() => {
   left: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(15, 15, 17, 0.8);
-  border: 1px solid rgba(204, 255, 0, 0.45);
-  color: var(--accent);
+  background: rgba(16, 12, 28, 0.86);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-light);
   font-size: 10px;
   font-weight: 600;
 }
@@ -630,9 +630,9 @@ onBeforeUnmount(() => {
 }
 
 .out-card:hover .play-badge {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #11130a;
+  background: var(--accent-strong);
+  border-color: var(--accent-light);
+  color: var(--accent-fg);
 }
 
 .out-meta {
@@ -756,7 +756,7 @@ onBeforeUnmount(() => {
 }
 
 .lightbox-title .lime {
-  color: #ccff00;
+  color: var(--accent-light);
   flex-shrink: 0;
 }
 
@@ -800,9 +800,9 @@ onBeforeUnmount(() => {
 }
 
 .lightbox-dl-btn:hover {
-  background: rgba(204, 255, 0, 0.14);
-  border-color: rgba(204, 255, 0, 0.55);
-  color: #ccff00;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-light);
 }
 
 .lightbox-close-btn {
@@ -850,7 +850,7 @@ onBeforeUnmount(() => {
 }
 
 .task-row.done {
-  border-color: rgba(204, 255, 0, 0.3);
+  border-color: rgba(168, 85, 247, 0.36);
 }
 
 .task-row.error {
@@ -893,14 +893,14 @@ onBeforeUnmount(() => {
 }
 
 .copy-log-btn.copied {
-  border-color: rgba(204, 255, 0, 0.55);
-  background: rgba(204, 255, 0, 0.14);
-  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-light);
 }
 
 .state {
   font-size: 11px;
-  color: var(--accent);
+  color: var(--accent-light);
 }
 
 .task-row.error .state {

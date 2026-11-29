@@ -827,7 +827,7 @@ function closeMentionSoon() {
 .add-tile:hover {
   color: var(--text);
   border-color: var(--accent-border);
-  background: rgba(116, 213, 139, 0.07);
+  background: var(--accent-soft);
 }
 
 /* Rich highlight prompt editor */

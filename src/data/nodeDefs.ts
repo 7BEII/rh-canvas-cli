@@ -78,7 +78,7 @@ export const NODE_DEFS: Record<NodeType, NodeDefinition> = {
     sub: '文生图 / 多图参考生图（人物三视图、场景资产）',
     category: 'generate',
     icon: 'Sparkles',
-    color: '#62b5ff',
+    color: '#c084fc',
     inputs: [
       { kind: 'text', label: '画面提示词' },
       { kind: 'image', label: '参考图' },
@@ -110,7 +110,7 @@ export const NODE_DEFS: Record<NodeType, NodeDefinition> = {
     sub: '全能参考 / 文生视频 / 首帧 / 首尾帧（@图片 @视频 @音频）',
     category: 'generate',
     icon: 'Film',
-    color: '#ccff00',
+    color: '#a855f7',
     inputs: [
       { kind: 'image', label: '参考图片' },
       { kind: 'video', label: '参考视频' },
