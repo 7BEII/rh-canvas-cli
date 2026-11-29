@@ -124,40 +124,122 @@ async function copyNodeError() {
 
 const def = computed(() => NODE_DEFS[props.card.type] || NODE_DEFS.prompt);
 
-const IMAGE_CHANNELS: Array<{ id: 'tensor' | 'ark' | 'local'; label: string }> = [
+const IMAGE_CHANNELS: Array<{ id: 'runninghub' | 'tensor' | 'local'; label: string }> = [
+  { id: 'runninghub', label: 'RunningHub' },
   { id: 'tensor', label: 'Tensor' },
-  { id: 'ark', label: '火山方舟' },
   { id: 'local', label: '本地预览' },
 ];
 
-const selectedImageChannel = computed<'tensor' | 'ark' | 'local'>(() => {
+const selectedImageChannel = computed<'runninghub' | 'tensor' | 'local'>(() => {
   const curId = props.card.model || def.value.defaultModel || '';
   const match = (def.value.models || []).find((m) => m.id === curId);
-  if (match?.provider === 'tensor' || match?.provider === 'ark' || match?.provider === 'local') {
+  if (match?.provider === 'runninghub' || match?.provider === 'tensor' || match?.provider === 'local') {
     return match.provider;
   }
-  return 'tensor';
+  if (curId.startsWith('tensor:')) return 'tensor';
+  if (curId === 'local-preview') return 'local';
+  return 'runninghub';
 });
 
 const filteredGenericModels = computed(() => {
   const all = def.value.models || [];
   if (props.card.type !== 'image') return all;
-  return all.filter((m) => (m.provider || 'ark') === selectedImageChannel.value);
+  return all.filter((m) => (m.provider || 'runninghub') === selectedImageChannel.value);
 });
 
-async function onImageChannelChange(ch: 'tensor' | 'ark' | 'local') {
-  const list = (def.value.models || []).filter((m) => (m.provider || 'ark') === ch);
-  if (list.length) {
-    props.card.model = list[0].id;
-    canvas.scheduleSave();
+const imageResolutionOptions = computed<string[]>(() => {
+  if (props.card.type !== 'image') return [];
+  const m = (props.card.model || '').toLowerCase();
+  if (m === 'rh:seedream-5.5') return ['1K', '1.5K', '2K', '3K'];
+  if (m === 'rh:seedream-5-flash') return ['1K', '1.5K', '2K'];
+  if (m === 'rh:seedream-5-pro') return ['1K', '2K'];
+  if (m === 'rh:gpt-image-2.5-flare' || m === 'rh:gpt-image-2.5-sunburst' || m === 'rh:nano-banana-2.1') {
+    return ['1K', '2K', '4K'];
   }
-  if (ch === 'tensor' || ch === 'ark') {
-    try {
-      await apiClient.saveConfig({ video_provider: ch });
-    } catch {
-      // ignore transient error
+  return [];
+});
+
+const effectiveImageResolution = computed(() => {
+  const opts = imageResolutionOptions.value;
+  if (!opts.length) return '';
+  const cur = (props.card.resolution || '').toUpperCase();
+  if (opts.includes(cur)) return cur;
+  const m = (props.card.model || '').toLowerCase();
+  return m.startsWith('rh:seedream') ? '2K' : opts[0];
+});
+
+const connectedImageRefs = computed<Array<{ tag: string; name: string }>>(() => {
+  if (props.card.type !== 'image') return [];
+  const out: Array<{ tag: string; name: string }> = [];
+  for (const r of props.card.refs || []) {
+    const up = canvas.cards.find((c) => c.id === r.from);
+    if (!up) continue;
+    const kind = r.kind || up.mediaKind || (up.type === 'image' ? 'image' : undefined);
+    if (kind !== 'image') continue;
+    out.push({ tag: `图${out.length + 1}`, name: up.name || r.label || '参考图' });
+  }
+  for (const lm of props.card.localMedia || []) {
+    if (lm.kind === 'image') {
+      out.push({ tag: `图${out.length + 1}`, name: lm.name || '本地图' });
     }
   }
+  return out;
+});
+
+const imageMaxRefs = computed(() => {
+  const m = (props.card.model || '').toLowerCase();
+  if (m.startsWith('rh:gpt-image-2.5') || m.startsWith('rh:nano-banana')) return 3;
+  if (m.startsWith('rh:seedream')) return 10;
+  return 10;
+});
+
+const imagePriceHint = computed(() => {
+  if (props.card.type !== 'image') return '';
+  const m = (props.card.model || '').toLowerCase();
+  const refs = connectedImageRefs.value.length;
+  const res = effectiveImageResolution.value.toUpperCase();
+  if (selectedImageChannel.value === 'tensor') return 'Tensor Energy';
+  if (selectedImageChannel.value === 'local') return '免费预览';
+  if (m === 'rh:seedream-5.5') {
+    const outPrice = res === '3K' ? 0.52 : res === '2K' ? 0.23 : 0.13;
+    const total = outPrice + 0.05 * refs;
+    return `~¥${total.toFixed(2)}`;
+  }
+  if (m === 'rh:seedream-5-flash') return '~¥0.11';
+  if (m === 'rh:seedream-5-pro') {
+    const outPrice = res === '2K' ? 0.54 : 0.27;
+    const total = outPrice + 0.018 * Math.max(0, refs - 1);
+    return `~¥${total.toFixed(2)}`;
+  }
+  return 'RH 实扣';
+});
+
+function syncDefaultImageResolution(modelId: string) {
+  const m = modelId.toLowerCase();
+  if (m === 'rh:seedream-5.5' || m === 'rh:seedream-5-flash' || m === 'rh:seedream-5-pro') {
+    props.card.resolution = '2K';
+  } else if (m.startsWith('rh:gpt-image-2.5') || m === 'rh:nano-banana-2.1') {
+    props.card.resolution = '1K';
+  } else {
+    props.card.resolution = '';
+  }
+}
+
+function onImageChannelChange(ch: 'runninghub' | 'tensor' | 'local') {
+  const list = (def.value.models || []).filter((m) => (m.provider || 'runninghub') === ch);
+  if (list.length) {
+    props.card.model = list[0].id;
+    syncDefaultImageResolution(list[0].id);
+    canvas.scheduleSave();
+  }
+}
+
+function onGenericModelChange(modelId: string) {
+  props.card.model = modelId;
+  if (props.card.type === 'image') {
+    syncDefaultImageResolution(modelId);
+  }
+  canvas.scheduleSave();
 }
 
 const activeIndex = computed(() => {
@@ -199,7 +281,7 @@ const acceptsConnection = computed(() => {
 const waveformBars = [18, 34, 24, 52, 72, 46, 86, 62, 38, 78, 92, 54, 42, 68, 84, 50, 30, 62, 74, 40, 26, 48, 32, 20];
 
 const cardWidth = computed(() => {
-  if (props.card.type === 'image') return Math.max(props.card.width || 0, 290);
+  if (props.card.type === 'image') return Math.max(props.card.width || 0, 310);
   if (props.card.width) return props.card.width;
   if (props.card.type === 'video') return 210;
   if (props.card.type === 'source') return 176;
@@ -643,10 +725,22 @@ function onVideoControlsPointerDown(event: PointerEvent) {
             <select
               :value="selectedImageChannel"
               class="generic-select channel"
-              title="选择渠道"
-              @change="onImageChannelChange(($event.target as HTMLSelectElement).value as 'tensor' | 'ark' | 'local')"
+              title="选择生图渠道"
+              @change="onImageChannelChange(($event.target as HTMLSelectElement).value as 'runninghub' | 'tensor' | 'local')"
             >
               <option v-for="ch in IMAGE_CHANNELS" :key="ch.id" :value="ch.id">{{ ch.label }}</option>
+            </select>
+            <select
+              v-if="imageResolutionOptions.length"
+              :value="effectiveImageResolution"
+              class="generic-select res"
+              title="输出清晰度"
+              @change="
+                card.resolution = ($event.target as HTMLSelectElement).value;
+                canvas.scheduleSave();
+              "
+            >
+              <option v-for="r in imageResolutionOptions" :key="r" :value="r">{{ r }}</option>
             </select>
             <select
               :value="card.aspect || '16:9'"
@@ -657,6 +751,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
                 canvas.scheduleSave();
               "
             >
+              <option value="自适应">自适应</option>
               <option value="1:1">1:1</option>
               <option value="16:9">16:9</option>
               <option value="9:16">9:16</option>
@@ -664,6 +759,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
               <option value="4:3">4:3</option>
               <option value="2:3">2:3</option>
               <option value="3:2">3:2</option>
+              <option value="21:9">21:9</option>
             </select>
           </div>
           <div class="generic-controls">
@@ -671,13 +767,22 @@ function onVideoControlsPointerDown(event: PointerEvent) {
               :value="card.model || filteredGenericModels[0]?.id"
               class="generic-select"
               title="选择生成模型"
-              @change="
-                card.model = ($event.target as HTMLSelectElement).value;
-                canvas.scheduleSave();
-              "
+              @change="onGenericModelChange(($event.target as HTMLSelectElement).value)"
             >
               <option v-for="m in filteredGenericModels" :key="m.id" :value="m.id">{{ m.label }}</option>
             </select>
+          </div>
+          <div v-if="card.type === 'image' && connectedImageRefs.length" class="img-ref-strip">
+            <span v-for="refItem in connectedImageRefs" :key="refItem.tag + refItem.name" class="img-ref-chip">
+              <b>{{ refItem.tag }}</b> {{ refItem.name }}
+            </span>
+            <span
+              class="img-ref-count"
+              :class="{ over: connectedImageRefs.length > imageMaxRefs }"
+              :title="`当前模型最多支持 ${imageMaxRefs} 张参考图`"
+            >
+              {{ connectedImageRefs.length }}/{{ imageMaxRefs }}图
+            </span>
           </div>
         </div>
         <textarea
@@ -685,7 +790,13 @@ function onVideoControlsPointerDown(event: PointerEvent) {
           v-model="card.prompt"
           class="generic-textarea"
           rows="3"
-          :placeholder="card.type === 'transition' ? '可选输入运镜与过渡描述…' : '输入提示词…'"
+          :placeholder="
+            card.type === 'transition'
+              ? '可选输入运镜与过渡描述…'
+              : card.type === 'image'
+                ? '输入生图指令（可连入参考图生成人物三视图、场景或资产库素材）…'
+                : '输入提示词…'
+          "
           @pointerdown.stop
           @change="canvas.scheduleSave()"
         />
@@ -722,6 +833,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
         <div class="generic-foot">
           <span class="chip-tag">
             <Sparkles :size="11" /> {{ def.title }}
+            <em v-if="imagePriceHint" class="img-price-pill">{{ imagePriceHint }}</em>
           </span>
           <button
             type="button"
@@ -1292,9 +1404,65 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   text-overflow: ellipsis;
 }
 
+.generic-select.res {
+  flex: 0 0 60px;
+  width: 60px;
+}
+
 .generic-select.aspect {
-  flex: 0 0 68px;
-  width: 68px;
+  flex: 0 0 72px;
+  width: 72px;
+}
+
+.img-ref-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.img-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 122px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(204, 255, 0, 0.1);
+  border: 1px solid rgba(204, 255, 0, 0.28);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.img-ref-chip b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.img-ref-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.img-ref-count.over {
+  color: #ff8e8e;
+  font-weight: 600;
+}
+
+.img-price-pill {
+  font-style: normal;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(204, 255, 0, 0.14);
+  color: var(--accent);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .generic-select:focus {

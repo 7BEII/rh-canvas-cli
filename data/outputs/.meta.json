@@ -140,5 +140,37 @@
     "duration_ms": 376600,
     "started_at": "2026-11-29T01:29:13.642778+00:00",
     "created_at": "2026-11-29T01:35:30.249885+00:00"
+  },
+  "images/rh-img-9127032834-9560c5.png": {
+    "node_type": "image",
+    "name": "人物三视图 · rh:seedream-5.5",
+    "model": "rh:seedream-5.5",
+    "prompt": "角色三视图设定图，纯浅灰白色影棚背景，同一位女性角色的正面全身、侧面全身、背面全身三视图等比例横向并排排版。严格保持图1人物五官与发型、图2服装与整体造型一致，自然站姿，柔和均匀商业影棚布光，高清角色资产库设定稿质感，无文字水印。",
+    "aspect": "16:9",
+    "resolution": "2K",
+    "duration": null,
+    "videoMode": "",
+    "stylePreset": "",
+    "generateAudio": true,
+    "provider": "runninghub:seedream-v5.5 (RunningHub)",
+    "duration_ms": 21072,
+    "started_at": "2026-11-29T03:15:25.413260+00:00",
+    "created_at": "2026-11-29T03:15:46.485786+00:00"
+  },
+  "images/rh-img-4282186753-10ffc3.png": {
+    "node_type": "image",
+    "name": "人物三视图 · rh:gpt-image-2.5-flare",
+    "model": "rh:gpt-image-2.5-flare",
+    "prompt": "角色三视图设定图，纯浅灰白色影棚背景，同一位女性角色的正面全身、侧面全身、背面全身三视图等比例横向并排排版。严格保持图1人物五官与发型、图2服装与整体造型一致，自然站姿，柔和均匀商业影棚布光，高清角色资产库设定稿质感，无文字水印。",
+    "aspect": "16:9",
+    "resolution": "1K",
+    "duration": null,
+    "videoMode": "",
+    "stylePreset": "",
+    "generateAudio": true,
+    "provider": "runninghub:GPT Image 2.5 Flare (RunningHub)",
+    "duration_ms": 45520,
+    "started_at": "2026-11-29T03:15:49.857038+00:00",
+    "created_at": "2026-11-29T03:16:35.379556+00:00"
   }
 }

@@ -148,11 +148,11 @@ async function handleQuickUpload(event: Event) {
         </button>
         <button
           type="button"
-          class="pop-item"
-          @click="pickNode('image', { name: 'AI 生图', width: 240 })"
+          class="pop-item featured"
+          @click="pickNode('image', { name: 'AI 生图 · 素材', model: 'rh:seedream-5.5', aspect: '16:9', resolution: '2K', width: 310 })"
         >
-          <Sparkles :size="15" />
-          <span>AI 生图</span>
+          <Sparkles :size="15" class="lime-icon" />
+          <span>AI 生图（三视图 / 素材）</span>
         </button>
         <button
           type="button"

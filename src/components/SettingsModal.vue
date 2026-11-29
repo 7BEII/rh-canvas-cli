@@ -259,6 +259,9 @@ async function handleSave() {
             <div class="builtin-title">已内置 RunningHub OpenAPI v2 接口</div>
             <div class="model-pills">
               <span class="model-pill">sand-ai/magi-2/*</span>
+              <span class="model-pill">seedream-v5.5 / v5-pro / v5-flash</span>
+              <span class="model-pill">GPT Image 2.5 (Flare/Sunburst)</span>
+              <span class="model-pill">Nano Banana 2.1 / Lite</span>
               <span class="model-pill">bytedance/seedance-2.5-token/*</span>
               <span class="model-pill">bytedance/seedance-2.5-flash-token/*</span>
               <span class="model-pill">sparkvideo-2.0 / 2.0-fast / 2.0-mini</span>

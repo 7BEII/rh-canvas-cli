@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+import io
+import json
+import math
 import mimetypes
 import os
+import secrets
 import threading
 import time
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 from uuid import uuid4
 
 import requests
@@ -17,6 +22,12 @@ from .asset_store import mime_for_suffix
 DEFAULT_RH_BASE = "https://www.runninghub.cn"
 UPLOAD_PATH = "/openapi/v2/media/upload/binary"
 QUERY_PATH = "/openapi/v2/query"
+WORKFLOW_JSON_PATH = "/api/openapi/getJsonApiFormat"
+WORKFLOW_UPLOAD_PATH = "/task/openapi/upload"
+WORKFLOW_CREATE_PATH = "/task/openapi/create"
+WORKFLOW_STATUS_PATH = "/task/openapi/status"
+WORKFLOW_OUTPUTS_PATH = "/task/openapi/outputs"
+WORKFLOW_CANCEL_PATH = "/task/openapi/cancel"
 H3_T2V_PATH = "/openapi/v2/minimax/hailuo-h3/text-to-video"
 H3_I2V_PATH = "/openapi/v2/minimax/hailuo-h3/image-to-video"
 H3_MULTIMODAL_PATH = "/openapi/v2/minimax/hailuo-h3/multimodal-to-video"
@@ -26,6 +37,135 @@ MAGI2_T2V_PATH = "/openapi/v2/sand-ai/magi-2/text-to-video"
 MAGI2_I2V_PATH = "/openapi/v2/sand-ai/magi-2/image-to-video"
 MAGI2_R2V_PATH = "/openapi/v2/sand-ai/magi-2/reference-to-video"
 MAGI2_VALID_RATIOS = {"21:9", "16:9", "4:3", "1:1", "3:4", "9:16"}
+RH_IMAGE_VALID_RATIOS = ("1:1", "2:3", "3:2", "4:5", "5:4", "4:3", "3:4", "16:9", "9:16", "21:9", "9:21")
+
+RH_IMAGE_V2_SPECS: dict[str, dict[str, Any]] = {
+    "seedream-5.5": {
+        "t2i": "/openapi/v2/seedream-v5.5/text-to-image",
+        "i2i": "/openapi/v2/seedream-v5.5/image-to-image",
+        "resolutions": ("1K", "1.5K", "2K", "3K"),
+        "default_resolution": "2K",
+        "res_case": "upper",
+        "max_images": 10,
+        "area_bounds": (921600, 4624220),
+        "extra_body": {
+            "outputFormat": "png",
+            "watermark": "false",
+            "background": "auto",
+            "optimizePromptMode": "standard",
+        },
+        "display_name": "seedream-v5.5 (RunningHub)",
+    },
+    "seedream-5-pro": {
+        "t2i": "/openapi/v2/seedream-v5-pro/text-to-image",
+        "i2i": "/openapi/v2/seedream-v5-pro/image-to-image",
+        "resolutions": ("1k", "2k"),
+        "default_resolution": "2k",
+        "res_case": "lower",
+        "max_images": 10,
+        "area_bounds": (921600, 4194304),
+        "extra_body": {
+            "outputFormat": "png",
+        },
+        "display_name": "seedream-v5-pro (RunningHub)",
+    },
+    "seedream-5-flash": {
+        "t2i": "/openapi/v2/seedream-v5-flash/text-to-image",
+        "i2i": "/openapi/v2/seedream-v5-flash/image-to-image",
+        "resolutions": ("1k", "1.5k", "2k"),
+        "default_resolution": "2k",
+        "res_case": "lower",
+        "max_images": 10,
+        "area_bounds": (921600, 4194304),
+        "extra_body": {
+            "outputFormat": "png",
+        },
+        "display_name": "seedream-v5-flash (RunningHub)",
+    },
+}
+
+RH_IMAGE_WORKFLOW_SPECS: dict[str, dict[str, Any]] = {
+    "gpt-image-2.5-flare": {
+        "workflows": {
+            0: "2098780477678243841",
+            1: "2098772072221724673",
+            2: "2098779318607499266",
+            3: "2098772153113075714",
+        },
+        "image_nodes": ("2", "4", "6"),
+        "image_model_node": "1",
+        "image_save_node": "3",
+        "text_model_node": "8",
+        "text_save_node": "9",
+        "image_class": "RH_RhartImageG25FlareImageToImage",
+        "text_class": "RH_RhartImageG25FlareTextToImage",
+        "resolutions": ("1k", "2k", "4k"),
+        "default_resolution": "1k",
+        "has_resolution": True,
+        "max_images": 3,
+        "display_name": "GPT Image 2.5 Flare (RunningHub)",
+    },
+    "gpt-image-2.5-sunburst": {
+        "workflows": {
+            0: "2098780688764981249",
+            1: "2098780982701805569",
+            2: "2098780696025325569",
+            3: "2098341682923266049",
+        },
+        "image_nodes": ("8", "10", "11"),
+        "image_model_node": "7",
+        "image_save_node": "9",
+        "text_model_node": "10",
+        "text_save_node": "9",
+        "image_class": "RH_RhartImageG25SunburstImageToImage",
+        "text_class": "RH_RhartImageG25SunburstTextToImage",
+        "resolutions": ("1k", "2k", "4k"),
+        "default_resolution": "1k",
+        "has_resolution": True,
+        "max_images": 3,
+        "display_name": "GPT Image 2.5 Sunburst (RunningHub)",
+    },
+    "nano-banana-2.1": {
+        "workflows": {
+            0: "2109226051082735618",
+            1: "2109225523854536705",
+            2: "2109226321632120834",
+            3: "2109226464351711234",
+        },
+        "image_nodes": ("2", "4", "5"),
+        "image_model_node": "1",
+        "image_save_node": "3",
+        "text_model_node": "1",
+        "text_save_node": "3",
+        "image_class": "RH_RhartImageNNb21ImageToImage",
+        "text_class": "RH_RhartImageNNb21TextToImage",
+        "resolutions": ("1k", "2k", "4k"),
+        "default_resolution": "1k",
+        "has_resolution": True,
+        "max_images": 3,
+        "display_name": "Nano Banana 2.1 (RunningHub)",
+    },
+    "nano-banana-2-lite": {
+        "workflows": {
+            0: "2109226735861587970",
+            1: "2109226836994650114",
+            2: "2109227025205653505",
+            3: "2109227155447173122",
+        },
+        "image_nodes": ("2", "4", "5"),
+        "image_model_node": "1",
+        "image_save_node": "3",
+        "text_model_node": "1",
+        "text_save_node": "3",
+        "image_class": "RH_RhartImageNG31FlashLiteImageToImage",
+        "text_class": "RH_RhartImageNG31FlashLiteTextToImage",
+        "resolutions": (),
+        "default_resolution": "",
+        "has_resolution": False,
+        "max_images": 3,
+        "display_name": "Nano Banana 2 Lite (RunningHub)",
+    },
+}
 
 SEEDANCE_MODEL_SPECS: dict[str, dict[str, Any]] = {
     "seedance-2.5": {
@@ -122,6 +262,84 @@ def is_runninghub_model(model: str) -> bool:
     if raw.startswith(("rh:", "runninghub:")):
         return True
     return raw in {"wan-3.0", "hailuo-h3", "seedance-2.0-mini", "magi-2", "magi2"}
+
+
+def resolve_rh_image_spec(model: str) -> tuple[str, str, dict[str, Any]]:
+    """Resolve an image model id to ('v2'|'workflow', canonical_id, spec)."""
+    raw = str(model or "").strip().lower()
+    for prefix in ("rh:", "runninghub:"):
+        if raw.startswith(prefix):
+            raw = raw[len(prefix):]
+    norm = raw.replace("_", "-")
+    if norm in RH_IMAGE_V2_SPECS:
+        return "v2", norm, RH_IMAGE_V2_SPECS[norm]
+    if norm in RH_IMAGE_WORKFLOW_SPECS:
+        return "workflow", norm, RH_IMAGE_WORKFLOW_SPECS[norm]
+    if "sunburst" in norm:
+        return "workflow", "gpt-image-2.5-sunburst", RH_IMAGE_WORKFLOW_SPECS["gpt-image-2.5-sunburst"]
+    if "flare" in norm or "gpt-image-2.5" in norm or "gpt-image-2-5" in norm:
+        return "workflow", "gpt-image-2.5-flare", RH_IMAGE_WORKFLOW_SPECS["gpt-image-2.5-flare"]
+    if "banana" in norm and "lite" in norm:
+        return "workflow", "nano-banana-2-lite", RH_IMAGE_WORKFLOW_SPECS["nano-banana-2-lite"]
+    if "banana" in norm:
+        return "workflow", "nano-banana-2.1", RH_IMAGE_WORKFLOW_SPECS["nano-banana-2.1"]
+    if "seedream" in norm:
+        if "flash" in norm or "fast" in norm:
+            return "v2", "seedream-5-flash", RH_IMAGE_V2_SPECS["seedream-5-flash"]
+        if "pro" in norm or "5.0" in norm or "5-0" in norm:
+            return "v2", "seedream-5-pro", RH_IMAGE_V2_SPECS["seedream-5-pro"]
+        return "v2", "seedream-5.5", RH_IMAGE_V2_SPECS["seedream-5.5"]
+    return "v2", "seedream-5.5", RH_IMAGE_V2_SPECS["seedream-5.5"]
+
+
+def is_runninghub_image_model(model: str) -> bool:
+    raw = str(model or "").strip().lower()
+    if raw.startswith(("rh:", "runninghub:")):
+        return True
+    norm = raw.replace("_", "-")
+    return norm in RH_IMAGE_V2_SPECS or norm in RH_IMAGE_WORKFLOW_SPECS
+
+
+def _seedream_ratio_dimensions(aspect: str, resolution: str, area_bounds: tuple[int, int]) -> tuple[int, int] | None:
+    """Compute valid (width, height) for RunningHub Seedream v2 APIs from aspect ratio + resolution tier."""
+    ratio = str(aspect or "").strip()
+    if not ratio or ratio in {"自适应", "auto", "adaptive"} or ":" not in ratio:
+        return None
+    parts = ratio.split(":", 1)
+    try:
+        a, b = int(parts[0]), int(parts[1])
+    except ValueError:
+        return None
+    if a <= 0 or b <= 0:
+        return None
+    res_up = str(resolution or "2K").strip().upper()
+    if res_up == "3K":
+        # 3K exceeds custom width*height upper bound (4.62M px); caller should pass resolution='3K' instead
+        return None
+    divisor = math.gcd(a, b)
+    a //= divisor
+    b //= divisor
+    target_area = {"1K": 1024**2, "1.5K": 1536**2, "2K": 2048**2}.get(res_up, 2048**2)
+    min_area, max_area = area_bounds
+    area = max(min_area, min(max_area, target_area))
+    scale = math.isqrt(area // (a * b))
+    w, h = a * scale, b * scale
+    if w * h < min_area:
+        scale += 1
+        w, h = a * scale, b * scale
+    if w < 240 or h < 240 or w > 8192 or h > 8192 or w * h > max_area:
+        return None
+    return w, h
+
+
+def _nearest_rh_ratio(width: int, height: int) -> str:
+    if width <= 0 or height <= 0:
+        return "16:9"
+    target = width / height
+    return min(
+        RH_IMAGE_VALID_RATIOS,
+        key=lambda r: abs(math.log((int(r.split(":")[0]) / int(r.split(":")[1])) / target)),
+    )
 
 
 def resolve_rh_key(config: dict[str, Any]) -> str:
@@ -695,3 +913,537 @@ class RunningHubVideoClient:
             "filename": filename,
             "usage": result.get("usage") or {},
         }
+
+    # ------------------------------------------------------------ image generation (v2 + workflows)
+
+    @staticmethod
+    def _inspect_image_dims(path: Path) -> str:
+        try:
+            from PIL import Image
+
+            with Image.open(path) as im:
+                return f"{im.width}x{im.height}"
+        except Exception:
+            return ""
+
+    def _resolve_image_bytes(self, slot: dict[str, Any]) -> tuple[bytes, str] | None:
+        raw_path = str(slot.get("path") or "").strip()
+        if raw_path:
+            p = Path(raw_path)
+            if p.exists() and p.is_file():
+                return p.read_bytes(), p.name
+        url = str(slot.get("url") or "").strip()
+        if url.startswith("/api/assets/input/"):
+            fname = unquote(url.removeprefix("/api/assets/input/"))
+            p = Path(__file__).resolve().parent.parent / "data" / "assets" / fname
+            if p.exists() and p.is_file():
+                return p.read_bytes(), p.name
+        if url.startswith("/api/outputs/"):
+            rel = unquote(url.removeprefix("/api/outputs/"))
+            p = Path(__file__).resolve().parent.parent / "data" / "outputs" / rel
+            if p.exists() and p.is_file():
+                return p.read_bytes(), p.name
+        if url.startswith(("http://", "https://")):
+            resp = requests.get(url, timeout=60)
+            resp.raise_for_status()
+            name = Path(urlparse(url).path).name or "ref.png"
+            return resp.content, name
+        return None
+
+    def _upload_workflow_image(self, content: bytes, filename: str) -> str:
+        safe_name = Path(filename or "input.png").name or "input.png"
+        mime = mimetypes.guess_type(safe_name)[0] or "image/png"
+        last_exc: Exception | None = None
+        resp: requests.Response | None = None
+        for attempt in range(3):
+            try:
+                resp = requests.post(
+                    f"{self.base_url}{WORKFLOW_UPLOAD_PATH}",
+                    headers=self._headers(),
+                    files={"file": (safe_name, content, mime)},
+                    data={"apiKey": self.api_key, "fileType": "image"},
+                    timeout=180,
+                )
+                if resp.status_code >= 500 and attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                break
+            except requests.RequestException as exc:
+                last_exc = exc
+                if attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise RuntimeError(f"RunningHub 工作流图片上传网络异常：{exc}") from exc
+        if resp is None:
+            raise RuntimeError(f"RunningHub 工作流图片上传失败：{last_exc}")
+        try:
+            payload = resp.json()
+        except Exception as exc:
+            raise RuntimeError(f"RunningHub 工作流图片上传响应异常 (HTTP {resp.status_code})") from exc
+        if not resp.ok or payload.get("code") not in (0, 200):
+            msg = payload.get("msg") or payload.get("message") or resp.text[:200]
+            raise RuntimeError(f"RunningHub 工作流图片上传失败：{msg}")
+        data = payload.get("data") or {}
+        name = data.get("fileName") or data.get("fileUrl") or data.get("url") if isinstance(data, dict) else data
+        name = str(name or "").strip()
+        if not name:
+            raise RuntimeError("RunningHub 工作流图片上传未返回 fileName")
+        return name
+
+    def _validate_workflow_graph(self, workflow_id: str, spec: dict[str, Any], count: int) -> None:
+        resp = requests.post(
+            f"{self.base_url}{WORKFLOW_JSON_PATH}",
+            headers=self._headers(json_content=True),
+            json={"apiKey": self.api_key, "workflowId": workflow_id},
+            timeout=30,
+        )
+        try:
+            payload = resp.json()
+        except Exception as exc:
+            raise RuntimeError(f"RunningHub 读取工作流失败 (HTTP {resp.status_code})") from exc
+        if not resp.ok or payload.get("code") not in (0, 200):
+            msg = payload.get("msg") or payload.get("message") or resp.text[:200]
+            raise RuntimeError(f"RunningHub 读取工作流失败：{msg}")
+        raw_prompt = (payload.get("data") or {}).get("prompt")
+        graph = json.loads(raw_prompt) if isinstance(raw_prompt, str) else raw_prompt
+        if not isinstance(graph, dict):
+            raise RuntimeError("RunningHub 云端工作流格式异常")
+
+        model_node = spec["text_model_node"] if count == 0 else spec["image_model_node"]
+        save_node = spec["text_save_node"] if count == 0 else spec["image_save_node"]
+        expected_class = spec["text_class"] if count == 0 else spec["image_class"]
+        expected_images = spec["image_nodes"][:count]
+        expected_ids = {model_node, save_node, *expected_images}
+        if set(graph) != expected_ids or graph.get(model_node, {}).get("class_type") != expected_class:
+            raise RuntimeError(f"{spec['display_name']} 云端工作流节点结构已变更，已中止提交")
+        if graph.get(save_node, {}).get("class_type") != "SaveImage":
+            raise RuntimeError(f"{spec['display_name']} 云端输出节点异常，已中止提交")
+
+    def _cancel_workflow_task(self, task_id: str) -> None:
+        if not task_id:
+            return
+        try:
+            requests.post(
+                f"{self.base_url}{WORKFLOW_CANCEL_PATH}",
+                headers=self._headers(json_content=True),
+                json={"apiKey": self.api_key, "taskId": str(task_id)},
+                timeout=15,
+            )
+        except Exception:
+            pass
+
+    def _generate_image_v2(
+        self,
+        *,
+        spec: dict[str, Any],
+        prompt: str,
+        aspect: str,
+        resolution: str,
+        ref_assets: list[dict[str, Any]],
+        output_dir: Path,
+        poll_interval: float,
+        timeout_seconds: float,
+        cancel_event: threading.Event | None,
+    ) -> dict[str, Any]:
+        max_images = int(spec.get("max_images") or 10)
+        img_urls: list[str] = []
+        for asset in ref_assets:
+            if str(asset.get("kind") or "image") != "image":
+                continue
+            if len(img_urls) >= max_images:
+                break
+            if cancel_event is not None and cancel_event.is_set():
+                raise InterruptedError("已中止 RunningHub 生图")
+            u = self._slot_to_rh_url(asset)
+            if u:
+                img_urls.append(u)
+
+        allowed_res = list(spec.get("resolutions") or ("2K",))
+        raw_res = str(resolution or spec.get("default_resolution") or allowed_res[0]).strip()
+        res_case = spec.get("res_case") or "upper"
+        norm_res = raw_res.upper() if res_case == "upper" else raw_res.lower()
+        if norm_res not in allowed_res:
+            norm_res = spec.get("default_resolution") or allowed_res[0]
+
+        use_i2i = bool(img_urls)
+        api_url = f"{self.base_url}{spec['i2i'] if use_i2i else spec['t2i']}"
+        body: dict[str, Any] = {
+            "prompt": prompt.strip() or "高质感商业摄影画面，构图精致，光影自然",
+            **(spec.get("extra_body") or {}),
+        }
+        if use_i2i:
+            body["imageUrls"] = img_urls
+
+        dims = _seedream_ratio_dimensions(aspect, norm_res, spec.get("area_bounds") or (921600, 4194304))
+        if dims is not None:
+            body["width"], body["height"] = dims
+        else:
+            body["resolution"] = norm_res
+
+        max_upstream_attempts = 3
+        deadline = time.monotonic() + timeout_seconds
+        task_id = ""
+        result: dict[str, Any] = {}
+
+        for attempt in range(1, max_upstream_attempts + 1):
+            if cancel_event is not None and cancel_event.is_set():
+                raise InterruptedError("已中止 RunningHub 生图")
+
+            resp: requests.Response | None = None
+            for sub_try in range(3):
+                try:
+                    resp = requests.post(api_url, headers=self._headers(json_content=True), json=body, timeout=120)
+                    if resp.status_code >= 500 and sub_try < 2:
+                        time.sleep(1.5 * (sub_try + 1))
+                        continue
+                    break
+                except requests.RequestException as exc:
+                    if sub_try < 2:
+                        time.sleep(1.5 * (sub_try + 1))
+                        continue
+                    raise RuntimeError(f"RunningHub 生图提交网络异常：{exc}") from exc
+            assert resp is not None
+            try:
+                payload = resp.json()
+            except Exception as exc:
+                raise RuntimeError(f"RunningHub 生图提交响应异常 (HTTP {resp.status_code}): {resp.text[:240]}") from exc
+            result = self._unwrap(payload)
+            if not resp.ok or payload.get("code") not in (0, 200, None) or result.get("errorCode") or result.get("errorMessage"):
+                msg = result.get("errorMessage") or result.get("failedReason") or payload.get("message") or payload.get("msg") or resp.text[:240]
+                code = result.get("errorCode") or payload.get("code") or ""
+                raise RuntimeError(f"RunningHub 生图提交失败{f' [{code}]' if code else ''}：{msg}")
+
+            task_id = str(result.get("taskId") or "").strip()
+            status = str(result.get("status") or "").upper()
+            retry_1012 = False
+            while status not in SUCCESS_STATUSES:
+                if status in FAILED_STATUSES:
+                    msg = result.get("errorMessage") or result.get("failedReason") or f"状态 {status}"
+                    code = str(result.get("errorCode") or "").strip()
+                    usage = result.get("usage") or {}
+                    charged = usage.get("consumeMoney") or usage.get("thirdPartyConsumeMoney")
+                    if code == "1012" and not charged and attempt < max_upstream_attempts and time.monotonic() + 6.0 < deadline:
+                        retry_1012 = True
+                        break
+                    raise RuntimeError(f"RunningHub 生图失败{f' [{code}]' if code else ''}：{msg}{f' (taskId: {task_id})' if task_id else ''}")
+                if status and status not in PENDING_STATUSES:
+                    raise RuntimeError(f"RunningHub 生图返回异常状态：{status}")
+                if not task_id:
+                    raise RuntimeError(f"RunningHub 生图未返回 taskId：{payload}")
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"RunningHub 生图任务超时 (taskId: {task_id})")
+
+                slept = 0.0
+                while slept < poll_interval:
+                    if cancel_event is not None and cancel_event.is_set():
+                        raise InterruptedError(f"已中止 RunningHub 生图（taskId: {task_id}）")
+                    step = min(0.5, poll_interval - slept)
+                    time.sleep(step)
+                    slept += step
+
+                result = self._query_task(task_id)
+                status = str(result.get("status") or "").upper()
+
+            if not retry_1012:
+                break
+            time.sleep(2.5)
+
+        items = result.get("results") or []
+        img_url = ""
+        for item in items:
+            if isinstance(item, dict) and (item.get("url") or item.get("fileUrl")):
+                img_url = str(item.get("url") or item.get("fileUrl")).strip()
+                break
+        if not img_url:
+            raise RuntimeError(f"RunningHub 生图任务 {task_id} 成功但未返回图片地址")
+
+        suffix = Path(urlparse(img_url).path).suffix.lower()
+        if suffix not in {".png", ".jpg", ".jpeg", ".webp"}:
+            suffix = ".png"
+        images_dir = output_dir / "images"
+        images_dir.mkdir(parents=True, exist_ok=True)
+        filename = f"rh-img-{task_id[-10:]}-{uuid4().hex[:6]}{suffix}"
+        target = images_dir / filename
+        with requests.get(img_url, stream=True, timeout=180) as dl:
+            dl.raise_for_status()
+            with target.open("wb") as fh:
+                for chunk in dl.iter_content(chunk_size=1024 * 128):
+                    if chunk:
+                        fh.write(chunk)
+
+        actual_size = self._inspect_image_dims(target) or (f"{dims[0]}x{dims[1]}" if dims else norm_res)
+        return {
+            "task_id": task_id,
+            "model": spec["display_name"],
+            "mode": "i2i" if use_i2i else "t2i",
+            "ref_count": len(img_urls),
+            "resolution": norm_res,
+            "size": actual_size,
+            "remote_url": img_url,
+            "path": target,
+            "filename": filename,
+            "usage": result.get("usage") or {},
+        }
+
+    def _generate_image_workflow(
+        self,
+        *,
+        spec: dict[str, Any],
+        prompt: str,
+        aspect: str,
+        resolution: str,
+        ref_assets: list[dict[str, Any]],
+        output_dir: Path,
+        poll_interval: float,
+        timeout_seconds: float,
+        cancel_event: threading.Event | None,
+    ) -> dict[str, Any]:
+        image_inputs: list[tuple[bytes, str]] = []
+        for asset in ref_assets:
+            if str(asset.get("kind") or "image") != "image":
+                continue
+            loaded = self._resolve_image_bytes(asset)
+            if loaded is not None:
+                image_inputs.append(loaded)
+
+        count = len(image_inputs)
+        max_images = int(spec.get("max_images") or 3)
+        if count > max_images:
+            raise ValueError(
+                f"{spec['display_name']} 最多支持 {max_images} 张参考图（当前连接了 {count} 张）；"
+                "如需 4–10 张多图参考，请切换为即梦 Seedream 5.5 / 5.0 Flash"
+            )
+
+        workflow_id = spec["workflows"][count]
+        self._validate_workflow_graph(workflow_id, spec, count)
+
+        ratio = str(aspect or "").strip()
+        if ratio in {"", "自适应", "auto", "adaptive"}:
+            if count >= 1:
+                try:
+                    from PIL import Image, ImageOps
+
+                    with Image.open(io.BytesIO(image_inputs[0][0])) as src_im:
+                        w0, h0 = ImageOps.exif_transpose(src_im).size
+                    ratio = _nearest_rh_ratio(w0, h0)
+                except Exception:
+                    ratio = "16:9"
+            else:
+                ratio = "16:9"
+        elif ratio not in RH_IMAGE_VALID_RATIOS:
+            ratio = "16:9"
+
+        model_node = spec["text_model_node"] if count == 0 else spec["image_model_node"]
+        save_node = spec["text_save_node"] if count == 0 else spec["image_save_node"]
+
+        values: dict[str, Any] = {
+            "prompt": prompt.strip() or "高质感商业摄影画面，构图精致，光影自然",
+            "seed": secrets.randbelow(2**31),
+            "skip_error": False,
+            "aspectRatio": ratio,
+        }
+        chosen_res = ""
+        if spec.get("has_resolution"):
+            raw_res = str(resolution or spec.get("default_resolution") or "1k").strip().lower()
+            if raw_res == "1.5k":
+                raw_res = "2k"
+            elif raw_res == "3k":
+                raw_res = "4k"
+            if raw_res not in (spec.get("resolutions") or ("1k", "2k", "4k")):
+                raw_res = spec.get("default_resolution") or "1k"
+            values["resolution"] = raw_res
+            chosen_res = raw_res
+
+        node_info_list: list[dict[str, Any]] = []
+        for idx, (content, fname) in enumerate(image_inputs):
+            if cancel_event is not None and cancel_event.is_set():
+                raise InterruptedError("已中止 RunningHub 生图")
+            uploaded = self._upload_workflow_image(content, fname)
+            node_info_list.append({
+                "nodeId": spec["image_nodes"][idx],
+                "fieldName": "image",
+                "fieldValue": uploaded,
+            })
+
+        for key, val in values.items():
+            node_info_list.append({"nodeId": model_node, "fieldName": key, "fieldValue": val})
+        node_info_list.append({"nodeId": save_node, "fieldName": "filename_prefix", "fieldValue": "ComfyUI"})
+
+        resp: requests.Response | None = None
+        for sub_try in range(3):
+            try:
+                resp = requests.post(
+                    f"{self.base_url}{WORKFLOW_CREATE_PATH}",
+                    headers=self._headers(json_content=True),
+                    json={"apiKey": self.api_key, "workflowId": workflow_id, "nodeInfoList": node_info_list},
+                    timeout=120,
+                )
+                if resp.status_code >= 500 and sub_try < 2:
+                    time.sleep(1.5 * (sub_try + 1))
+                    continue
+                break
+            except requests.RequestException as exc:
+                if sub_try < 2:
+                    time.sleep(1.5 * (sub_try + 1))
+                    continue
+                raise RuntimeError(f"RunningHub 工作流提交网络异常：{exc}") from exc
+        assert resp is not None
+        try:
+            payload = resp.json()
+        except Exception as exc:
+            raise RuntimeError(f"RunningHub 工作流提交响应异常 (HTTP {resp.status_code})") from exc
+        if not resp.ok or payload.get("code") not in (0, 200):
+            msg = payload.get("msg") or payload.get("message") or resp.text[:240]
+            raise RuntimeError(f"RunningHub 工作流提交失败：{msg}")
+        task_id = str((payload.get("data") or {}).get("taskId") or "").strip()
+        if not task_id:
+            raise RuntimeError("RunningHub 工作流提交成功但未返回 taskId")
+
+        deadline = time.monotonic() + timeout_seconds
+        status = "PENDING"
+        while status not in SUCCESS_STATUSES:
+            if status in FAILED_STATUSES:
+                raise RuntimeError(f"RunningHub 工作流生图失败（状态 {status}，taskId: {task_id}）")
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"RunningHub 工作流生图超时 (taskId: {task_id})")
+
+            slept = 0.0
+            while slept < poll_interval:
+                if cancel_event is not None and cancel_event.is_set():
+                    self._cancel_workflow_task(task_id)
+                    raise InterruptedError(f"已取消 RunningHub 生图（taskId: {task_id}）")
+                step = min(0.5, poll_interval - slept)
+                time.sleep(step)
+                slept += step
+
+            s_resp: requests.Response | None = None
+            for q_try in range(4):
+                try:
+                    s_resp = requests.post(
+                        f"{self.base_url}{WORKFLOW_STATUS_PATH}",
+                        headers=self._headers(json_content=True),
+                        json={"apiKey": self.api_key, "taskId": task_id},
+                        timeout=45,
+                    )
+                    if s_resp.status_code >= 500 and q_try < 3:
+                        time.sleep(1.5 * (q_try + 1))
+                        continue
+                    break
+                except requests.RequestException:
+                    if q_try < 3:
+                        time.sleep(1.5 * (q_try + 1))
+                        continue
+                    raise
+            if s_resp is not None and s_resp.ok:
+                s_data = s_resp.json().get("data")
+                raw_st = s_data.get("status") if isinstance(s_data, dict) else s_data
+                status = str(raw_st or "PENDING").upper()
+
+        o_resp = requests.post(
+            f"{self.base_url}{WORKFLOW_OUTPUTS_PATH}",
+            headers=self._headers(json_content=True),
+            json={"apiKey": self.api_key, "taskId": task_id},
+            timeout=120,
+        )
+        o_payload = o_resp.json()
+        if not o_resp.ok or o_payload.get("code") not in (0, 200):
+            msg = o_payload.get("msg") or o_payload.get("message") or o_resp.text[:240]
+            raise RuntimeError(f"RunningHub 获取工作流输出失败：{msg}")
+        outputs = [it for it in (o_payload.get("data") or []) if isinstance(it, dict)]
+
+        consume_money = Decimal("0")
+        has_money = False
+        img_url = ""
+        for item in outputs:
+            for money_key in ("thirdPartyConsumeMoney", "consumeMoney"):
+                raw_m = item.get(money_key)
+                if raw_m is not None:
+                    try:
+                        amt = Decimal(str(raw_m))
+                        if amt.is_finite() and amt >= 0:
+                            consume_money += amt
+                            has_money = True
+                            break
+                    except (InvalidOperation, ValueError, TypeError):
+                        pass
+            if not img_url:
+                u = item.get("fileUrl") or item.get("url")
+                if u:
+                    u_str = str(u).strip()
+                    img_url = u_str if u_str.lower().startswith("http") else f"{self.base_url}/{u_str.lstrip('/')}"
+
+        if not img_url:
+            raise RuntimeError(f"RunningHub 工作流 {task_id} 完成但未返回结果图片")
+
+        suffix = Path(urlparse(img_url).path).suffix.lower()
+        if suffix not in {".png", ".jpg", ".jpeg", ".webp"}:
+            suffix = ".png"
+        images_dir = output_dir / "images"
+        images_dir.mkdir(parents=True, exist_ok=True)
+        filename = f"rh-img-{task_id[-10:]}-{uuid4().hex[:6]}{suffix}"
+        target = images_dir / filename
+        with requests.get(img_url, stream=True, timeout=180) as dl:
+            dl.raise_for_status()
+            with target.open("wb") as fh:
+                for chunk in dl.iter_content(chunk_size=1024 * 128):
+                    if chunk:
+                        fh.write(chunk)
+
+        usage: dict[str, Any] = {}
+        if has_money:
+            usage["consumeMoney"] = float(consume_money)
+
+        return {
+            "task_id": task_id,
+            "model": spec["display_name"],
+            "mode": "i2i" if count else "t2i",
+            "ref_count": count,
+            "resolution": chosen_res or "1k",
+            "size": self._inspect_image_dims(target) or ratio,
+            "remote_url": img_url,
+            "path": target,
+            "filename": filename,
+            "usage": usage,
+        }
+
+    def generate_image(
+        self,
+        *,
+        model: str,
+        prompt: str,
+        aspect: str = "16:9",
+        resolution: str = "",
+        ref_assets: list[dict[str, Any]] | None = None,
+        output_dir: Path,
+        poll_interval: float = 2.0,
+        timeout_seconds: float = 480.0,
+        cancel_event: threading.Event | None = None,
+    ) -> dict[str, Any]:
+        """Generate or edit an image via RunningHub OpenAPI v2 (Seedream 5.5/5-Pro/5-Flash) or RH Workflows (GPT Image 2.5 / Nano Banana 2.1)."""
+        if not self.api_key:
+            raise ValueError("请先在右上角「设置」中填写 RunningHub API Key")
+        kind, _canonical, spec = resolve_rh_image_spec(model)
+        refs = list(ref_assets or [])
+        if kind == "workflow":
+            return self._generate_image_workflow(
+                spec=spec,
+                prompt=prompt,
+                aspect=aspect,
+                resolution=resolution,
+                ref_assets=refs,
+                output_dir=output_dir,
+                poll_interval=max(2.5, poll_interval),
+                timeout_seconds=timeout_seconds,
+                cancel_event=cancel_event,
+            )
+        return self._generate_image_v2(
+            spec=spec,
+            prompt=prompt,
+            aspect=aspect,
+            resolution=resolution,
+            ref_assets=refs,
+            output_dir=output_dir,
+            poll_interval=poll_interval,
+            timeout_seconds=timeout_seconds,
+            cancel_event=cancel_event,
+        )

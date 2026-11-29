@@ -18,7 +18,13 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 
 from .ark_client import ArkClient, resolve_ark_base_url, resolve_ark_key
-from .runninghub_client import RunningHubVideoClient, is_runninghub_model, resolve_rh_base_url, resolve_rh_key
+from .runninghub_client import (
+    RunningHubVideoClient,
+    is_runninghub_image_model,
+    is_runninghub_model,
+    resolve_rh_base_url,
+    resolve_rh_key,
+)
 from .settings_store import SettingsStore
 from .tensor_client import TensorCanvasClient, is_tensor_model, resolve_tensor_base_url, resolve_tensor_key
 from .volc_assets import VolcAssetManager, resolve_volc_ak_sk
@@ -754,26 +760,97 @@ class WorkflowRunner:
                 message = "已提取单镜头提示词"
 
             elif node_type == "image":
-                model = str(card.get("model") or "seedream-5-pro")
+                model = str(card.get("model") or "rh:seedream-5.5")
                 aspect = str(card.get("aspect") or "16:9")
+                resolution = str(card.get("resolution") or "").strip()
                 ark_key = resolve_ark_key(config)
+                rh_key = resolve_rh_key(config)
                 tensor_key = resolve_tensor_key(config)
-                preferred = str(config.get("video_provider") or "tensor").strip().lower()
+                preferred = str(config.get("video_provider") or "runninghub").strip().lower()
 
-                if model != "local-preview" and preferred == "tensor":
+                # Collect upstream image assets plus any localMedia images attached directly to the image node
+                image_refs: list[dict[str, Any]] = [a for a in assets if str(a.get("kind") or "image") == "image"]
+                for lm in card.get("localMedia") or []:
+                    if str(lm.get("kind") or "") == "image":
+                        image_refs.append({
+                            "kind": "image",
+                            "label": lm.get("name") or "本地参考图",
+                            "name": lm.get("name") or "",
+                            "url": lm.get("url") or "",
+                            "path": lm.get("path") or "",
+                        })
+
+                use_rh_img = False
+                use_tensor_img = False
+                use_ark_img = False
+                if model == "local-preview":
+                    pass
+                elif is_runninghub_image_model(model):
+                    if not rh_key:
+                        raise ValueError(f"模型 {model} 需要 RunningHub 渠道，请先在右上角「设置」中填写 RunningHub API Key")
+                    use_rh_img = True
+                elif is_tensor_model(model):
                     if not tensor_key:
-                        raise ValueError("当前渠道为 Tensor (Forge)，请先在右上角「设置」中填写 Tensor Access Key")
+                        raise ValueError(f"模型 {model} 需要 Tensor (Forge) 渠道，请先在右上角「设置」中填写 Tensor Access Key")
                     use_tensor_img = True
-                elif model != "local-preview" and preferred == "ark":
-                    if not ark_key:
-                        raise ValueError("当前渠道为火山方舟，请先在右上角「设置」中填写火山方舟 API Key")
-                    use_tensor_img = False
-                else:
-                    use_tensor_img = (is_tensor_model(model) and bool(tensor_key)) or (
-                        model != "local-preview" and not ark_key and bool(tensor_key)
-                    )
+                elif preferred == "runninghub" and rh_key:
+                    use_rh_img = True
+                elif preferred == "tensor" and tensor_key:
+                    use_tensor_img = True
+                elif rh_key:
+                    use_rh_img = True
+                elif tensor_key:
+                    use_tensor_img = True
+                elif ark_key:
+                    use_ark_img = True
 
-                if use_tensor_img:
+                if use_rh_img:
+                    rh = RunningHubVideoClient(api_key=rh_key, base_url=resolve_rh_base_url(config))
+                    cancel_ev = threading.Event()
+                    run_state: dict[str, Any] = {"cancel_event": cancel_ev}
+                    with self._lock:
+                        self._active_runs[node_id] = run_state
+                    try:
+                        out = rh.generate_image(
+                            model=model,
+                            prompt=combined_prompt,
+                            aspect=aspect,
+                            resolution=resolution,
+                            ref_assets=image_refs,
+                            output_dir=self.settings.output_dir(),
+                            cancel_event=cancel_ev,
+                        )
+                    finally:
+                        with self._lock:
+                            if self._active_runs.get(node_id) is run_state:
+                                self._active_runs.pop(node_id, None)
+
+                    provider = f"runninghub:{out['model']}"
+                    usage = out.get("usage") or {}
+                    from decimal import Decimal, InvalidOperation
+                    total_cost = Decimal("0")
+                    for cost_key in ("thirdPartyConsumeMoney", "consumeMoney"):
+                        raw_c = usage.get(cost_key)
+                        if raw_c not in (None, "", 0, "0"):
+                            try:
+                                total_cost += Decimal(str(raw_c))
+                            except InvalidOperation:
+                                pass
+                    cost_norm = f"{total_cost.normalize():f}" if total_cost > 0 else ""
+                    cost_str = f" · 实扣 ¥{cost_norm}" if cost_norm else ""
+                    ref_str = f" · {out['ref_count']} 参考图" if out.get("ref_count") else ""
+                    results = [
+                        {
+                            "kind": "image",
+                            "label": f"{out['model']} · {out['size']}",
+                            "name": out["filename"],
+                            "dims": out["size"],
+                            "path": str(out["path"]),
+                            "url": self._output_url(out["path"]),
+                        }
+                    ]
+                    message = f"RunningHub 生图成功（{out['model']}{ref_str} · 任务 {out['task_id']}{cost_str}）"
+                elif use_tensor_img:
                     provider = f"tensor:{model.removeprefix('tensor:')}"
                     tc = TensorCanvasClient(api_key=tensor_key, base_url=resolve_tensor_base_url(config))
                     cancel_ev = threading.Event()
@@ -791,7 +868,7 @@ class WorkflowRunner:
                             model=model,
                             prompt=combined_prompt,
                             aspect=aspect,
-                            ref_assets=assets,
+                            ref_assets=image_refs,
                             output_dir=self.settings.output_dir(),
                             cancel_event=cancel_ev,
                             on_session_created=_on_tensor_session,
@@ -813,7 +890,7 @@ class WorkflowRunner:
                         }
                     ]
                     message = f"Tensor 生图成功（{out['model']}）"
-                elif ark_key and model != "local-preview":
+                elif use_ark_img:
                     target_model = str(config.get("ark_image_model") or "").strip() or model
                     ark = ArkClient(api_key=ark_key, base_url=resolve_ark_base_url(config))
                     out = ark.generate_image(
@@ -836,10 +913,10 @@ class WorkflowRunner:
                     message = f"火山方舟生图成功（{out['model']}）"
                 else:
                     if not allow_mock:
-                        raise ValueError("未配置生图 API Key，请在右上角「设置」中填写 Tensor 或火山方舟 API Key")
+                        raise ValueError("未配置生图 API Key，请在右上角「设置」中填写 RunningHub 或 Tensor API Key")
                     provider = f"preview:{model}"
                     results = [self._render_preview_image(node_name, combined_prompt, aspect, model)]
-                    message = f"已生成本地预览图（{model}，填写 Tensor 或火山方舟 API Key 后将调用云端模型）"
+                    message = f"已生成本地预览图（{model}，填写 RunningHub 或 Tensor API Key 后将调用云端模型）"
 
             elif node_type == "video":
                 model = str(card.get("model") or "seedance-2.0-mini")

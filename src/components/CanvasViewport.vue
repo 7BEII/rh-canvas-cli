@@ -617,6 +617,12 @@ defineExpose({ fitToContainer, addNodeAtCenter, handleAutoLayout });
       </button>
       <button
         type="button"
+        @click="createFromQuickMenu('image', { name: 'AI 生图 · 素材', model: 'rh:seedream-5.5', aspect: '16:9', resolution: '2K', width: 310 })"
+      >
+        <i class="lime" /> AI 生图（三视图 / 素材）
+      </button>
+      <button
+        type="button"
         @click="createFromQuickMenu('source', { mediaKind: 'image', name: '图片素材', width: 176, height: 220 })"
       >
         <i /> 图片素材
