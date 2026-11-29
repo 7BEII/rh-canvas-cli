@@ -358,5 +358,17 @@
     "created_at": "2026-11-28T14:54:57.134271+00:00",
     "finished_at": "2026-11-28T14:57:32.644837+00:00",
     "duration_ms": 155506
+  },
+  {
+    "id": "task-0ecc0d84b7",
+    "node_id": "g5-2-v-hfhGmGRxUV",
+    "node_name": "视频成片",
+    "node_type": "video",
+    "status": "done",
+    "message": "RunningHub 生成成功（sand-ai/magi-2 (RunningHub) · 任务 2126850945893666817 · 实扣 ¥9.9）",
+    "provider": "runninghub:sand-ai/magi-2 (RunningHub)",
+    "created_at": "2026-11-29T01:29:13.642778+00:00",
+    "finished_at": "2026-11-29T01:35:30.250902+00:00",
+    "duration_ms": 376600
   }
 ]
