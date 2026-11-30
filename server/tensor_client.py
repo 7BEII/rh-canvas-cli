@@ -58,6 +58,43 @@ TAG_TO_EN = {"图片": "image", "视频": "video", "音频": "audio"}
 _state_lock = threading.RLock()
 _canvas_lock = threading.Lock()
 _canvas_node_count: dict[str, int] = {}
+_canvas_write_locks: dict[str, threading.Lock] = {}
+_canvas_write_locks_guard = threading.Lock()
+
+# Per-model video limits. Only values confirmed by the Tensor API are listed;
+# unknown models are passed through unchanged so the API can report its own error.
+VIDEO_RESOLUTION_ORDER = ["480p", "720p", "1080p"]
+VIDEO_MODEL_LIMITS: dict[str, dict[str, Any]] = {
+    # "SEEDANCE_2_5_FLASH supports only 480p/720p" (nodes/run, code -1)
+    "SEEDANCE_2_5_FLASH": {"resolutions": ["480p", "720p"], "min_dur": 4, "max_dur": 15},
+    "SEEDANCE_2_5": {"min_dur": 4, "max_dur": 15},
+    "SEEDANCE_2_0": {"min_dur": 4, "max_dur": 15},
+    "SEEDANCE_2_0_FAST": {"min_dur": 4, "max_dur": 15},
+}
+
+
+def clamp_video_params(model_key: str, resolution: str, duration: int) -> tuple[str, int, list[str]]:
+    """Downgrade resolution / clamp duration to what the model supports. Returns (res, dur, notes)."""
+    limits = VIDEO_MODEL_LIMITS.get(model_key) or {}
+    notes: list[str] = []
+    res = str(resolution or "").strip().lower()
+    allowed = limits.get("resolutions")
+    if allowed and res and res not in allowed:
+        req_rank = VIDEO_RESOLUTION_ORDER.index(res) if res in VIDEO_RESOLUTION_ORDER else len(VIDEO_RESOLUTION_ORDER)
+        cands = [r for r in allowed if VIDEO_RESOLUTION_ORDER.index(r) <= req_rank] or allowed
+        new_res = cands[-1]
+        notes.append(f"{model_key} 不支持 {res}，已自动改为 {new_res}")
+        res = new_res
+    dur = int(duration or 0)
+    if dur:
+        lo, hi = limits.get("min_dur"), limits.get("max_dur")
+        if hi and dur > hi:
+            notes.append(f"{model_key} 时长最长 {hi}s，已从 {dur}s 改为 {hi}s")
+            dur = hi
+        elif lo and dur < lo:
+            notes.append(f"{model_key} 时长最短 {lo}s，已从 {dur}s 改为 {lo}s")
+            dur = lo
+    return res or resolution, dur, notes
 _upload_cache: dict[tuple[str, str], tuple[dict[str, Any], float]] = {}
 
 
@@ -434,6 +471,27 @@ class TensorCanvasClient:
                 dur = probe_media_duration(norm_path) or dur
             return self.upload_file(norm_path), dur
 
+    # ------------------------------------------------------------ canvas write lock
+    def _canvas_write(self, canvas_id: str, path: str, body: dict[str, Any], timeout: int = 60) -> dict[str, Any]:
+        """Serialize writes (workflow/actions, workflow/nodes/run) per canvas.
+
+        Tensor holds a canvas-level write lock; concurrent writes fail with
+        "lock already taken, locked nodes: [0]". We serialize in-process and retry with backoff
+        (the rejected write has no side effect, so retrying is safe).
+        """
+        with _canvas_write_locks_guard:
+            lock = _canvas_write_locks.setdefault(canvas_id, threading.Lock())
+        delays = [1.0, 2.0, 4.0, 8.0]
+        for attempt in range(len(delays) + 1):
+            with lock:
+                try:
+                    return self._post_json(path, body, timeout=timeout)
+                except RuntimeError as exc:
+                    if "lock already taken" not in str(exc) or attempt >= len(delays):
+                        raise
+            time.sleep(delays[attempt])
+        raise RuntimeError("Tensor 画布写锁重试失败")
+
     # ------------------------------------------------------------ core: direct node run
     @staticmethod
     def _convert_prompt_tags(prompt: str) -> str:
@@ -502,10 +560,29 @@ class TensorCanvasClient:
             "data": {"generation": {"params": {"request": req, "promptBlocks": [], "characterBindings": []}}},
         }
 
-        # 3) add nodes (server may return created.nodes in any order, so match by id first)
+        # 3) add nodes + connect refs in ONE actions call (fewer canvas-lock acquisitions).
+        #    Client node ids are preserved by Tensor, so connections can reference them directly.
         wanted = [*ref_nodes, gen_node]
         actions: list[dict[str, Any]] = [{"action": "add", "nodes": wanted}]
-        res = self._post_json("/workflow/actions", {"canvasId": canvas_id, "actions": actions}, timeout=60)
+        if ref_nodes:
+            actions.append(
+                {
+                    "action": "connect",
+                    "connections": [
+                        {
+                            "id": f"edge-{uuid4()}",
+                            "source": r["id"],
+                            "sourceHandle": "output",
+                            "target": gen_id,
+                            "targetHandle": "input",
+                            "type": "default",
+                        }
+                        for r in ref_nodes
+                    ],
+                }
+            )
+        res = self._canvas_write(canvas_id, "/workflow/actions", {"canvasId": canvas_id, "actions": actions}, timeout=60)
+        connected = bool(ref_nodes) and bool(((res.get("created") or {}).get("connections") or []))
         created = (res.get("created") or {}).get("nodes") or []
         created_by_id = {str(c.get("id")): c for c in created if c.get("id")}
         remaining = [c for c in created if str(c.get("id") or "") not in {w["id"] for w in wanted}]
@@ -530,7 +607,7 @@ class TensorCanvasClient:
                 else:
                     id_map[wid] = wid
         gen_real = id_map.get(gen_id, gen_id)
-        if ref_nodes:
+        if ref_nodes and not connected:
             conns = [
                 {
                     "id": f"edge-{uuid4()}",
@@ -542,7 +619,8 @@ class TensorCanvasClient:
                 }
                 for r in ref_nodes
             ]
-            self._post_json(
+            self._canvas_write(
+                canvas_id,
                 "/workflow/actions",
                 {"canvasId": canvas_id, "actions": [{"action": "connect", "connections": conns}]},
                 timeout=60,
@@ -550,7 +628,8 @@ class TensorCanvasClient:
         self._bump_count(canvas_id, len(wanted))
 
         # 4) run node
-        run = self._post_json(
+        run = self._canvas_write(
+            canvas_id,
             "/workflow/nodes/run",
             {"canvasId": canvas_id, "runTarget": {"type": "node", "nodeIds": [gen_real]}, "clientRequestId": str(uuid4())},
             timeout=60,
@@ -716,6 +795,7 @@ class TensorCanvasClient:
 
         model_key = resolve_model_key(model, kind="video")
         clean_prompt = (prompt or "").strip() or "a cinematic video shot with smooth camera motion"
+        resolution, duration, param_notes = clamp_video_params(model_key, resolution, duration)
 
         def configure(req: dict[str, Any], ctx: dict[str, Any]) -> None:
             p = req["params"]
@@ -755,4 +835,7 @@ class TensorCanvasClient:
             "filename": filename,
             "path": target,
             "remote_url": remote_url,
+            "resolution": resolution,
+            "duration": duration,
+            "param_notes": param_notes,
         }

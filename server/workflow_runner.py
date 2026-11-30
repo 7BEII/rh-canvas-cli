@@ -1000,6 +1000,9 @@ class WorkflowRunner:
                                 self._active_runs.pop(node_id, None)
 
                     provider = f"tensor:{out['model']}"
+                    resolution = out.get("resolution") or resolution
+                    duration = out.get("duration") or duration
+                    param_notes = out.get("param_notes") or []
                     video_res = {
                         "kind": "video",
                         "label": f"{out['model']} · {resolution} {duration}s · Tensor",
@@ -1027,7 +1030,9 @@ class WorkflowRunner:
                         ),
                     }
                     results = [manifest_result, video_res]
-                    message = f"Tensor 生成成功（{out['model']} · 会话 {out['task_id']}）"
+                    message = f"Tensor 生成成功（{out['model']} · 任务 {out['task_id']}）"
+                    if param_notes:
+                        message += "；" + "；".join(param_notes)
 
                 elif use_rh:
                     full_prompt = combined_prompt

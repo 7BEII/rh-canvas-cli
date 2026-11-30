@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import {
   ArrowUp,
   AudioLines,
@@ -79,6 +79,21 @@ const currentResolution = computed({
   },
 });
 
+// Per-model limits confirmed by the Tensor API (e.g. "SEEDANCE_2_5_FLASH supports only 480p/720p").
+const VIDEO_MODEL_LIMITS: Record<string, { resolutions?: string[]; maxDur?: number }> = {
+  'tensor:SEEDANCE_2_5_FLASH': { resolutions: ['480p', '720p'], maxDur: 15 },
+  'tensor:SEEDANCE_2_5': { maxDur: 15 },
+  'tensor:SEEDANCE_2_0': { maxDur: 15 },
+  'tensor:SEEDANCE_2_0_FAST': { maxDur: 15 },
+};
+const ALL_RESOLUTIONS = ['480p', '720p', '1080p'];
+const ALL_DURATIONS = [4, 5, 10, 15, 20, 30];
+const resolutionOptions = computed(() => VIDEO_MODEL_LIMITS[currentModel.value]?.resolutions || ALL_RESOLUTIONS);
+const durationOptions = computed(() => {
+  const max = VIDEO_MODEL_LIMITS[currentModel.value]?.maxDur;
+  return max ? ALL_DURATIONS.filter((d) => d <= max) : ALL_DURATIONS;
+});
+
 const currentDuration = computed({
   get: () => props.card.duration || 15,
   set: (val: number) => {
@@ -86,6 +101,13 @@ const currentDuration = computed({
     notifyChange();
   },
 });
+
+watch(currentModel, () => {
+  const res = resolutionOptions.value;
+  if (!res.includes(currentResolution.value)) currentResolution.value = res.includes('720p') ? '720p' : res[res.length - 1];
+  const durs = durationOptions.value;
+  if (!durs.includes(currentDuration.value)) currentDuration.value = durs[durs.length - 1];
+}, { immediate: true });
 
 const currentAspect = computed({
   get: () => props.card.aspect || '16:9',
@@ -549,17 +571,11 @@ function closeMentionSoon() {
 
         <div class="param-pill">
           <select v-model="currentResolution" class="inline-select" title="分辨率">
-            <option value="720p">720p</option>
-            <option value="1080p">1080p</option>
+            <option v-for="r in resolutionOptions" :key="r" :value="r">{{ r }}</option>
           </select>
           <span class="sep">/</span>
           <select v-model.number="currentDuration" class="inline-select" title="时长">
-            <option :value="4">4秒</option>
-            <option :value="5">5秒</option>
-            <option :value="10">10秒</option>
-            <option :value="15">15秒</option>
-            <option :value="20">20秒</option>
-            <option :value="30">30秒</option>
+            <option v-for="d in durationOptions" :key="d" :value="d">{{ d }}秒</option>
           </select>
           <span class="sep">/</span>
           <select v-model="currentAspect" class="inline-select" title="画面比例">
