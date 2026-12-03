@@ -117,7 +117,7 @@ async function handleQuickUpload(event: Event) {
         <button
           type="button"
           class="pop-item featured"
-          @click="pickNode('video', { name: 'Seedance 2.0 Mini', videoMode: 'omni', width: 210, height: 280 })"
+          @click="pickNode('video', { name: 'MAGI-2 视频生成', model: 'rh:magi-2', resolution: '1080p', videoMode: 'omni', width: 210, height: 280 })"
         >
           <Film :size="15" class="lime-icon" />
           <span>视频生成（全能参考）</span>

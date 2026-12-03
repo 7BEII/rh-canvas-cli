@@ -87,6 +87,8 @@ export const NODE_DEFS: Record<NodeType, NodeDefinition> = {
     defaultWidth: 310,
     defaultModel: 'rh:seedream-5.5',
     models: [
+      { id: 'rh:gpt-image-2.6-sunburst', label: 'GPT Image 2.6 Sunburst (RH)', provider: 'runninghub' },
+      { id: 'rh:gpt-image-2.6-flare', label: 'GPT Image 2.6 Flare (RH)', provider: 'runninghub' },
       { id: 'rh:seedream-5.5', label: '即梦 Seedream 5.5 (RH)', provider: 'runninghub' },
       { id: 'rh:seedream-5-flash', label: '即梦 Seedream 5.0 Flash (¥0.11)', provider: 'runninghub' },
       { id: 'rh:seedream-5-pro', label: '即梦 Seedream 5.0 Pro (RH)', provider: 'runninghub' },
@@ -119,7 +121,7 @@ export const NODE_DEFS: Record<NodeType, NodeDefinition> = {
     ],
     outputs: [{ kind: 'video', label: '视频片段' }],
     defaultWidth: 210,
-    defaultModel: 'tensor:SEEDANCE_2_5_FLASH',
+    defaultModel: 'rh:magi-2',
     models: [
       { id: 'tensor:SEEDANCE_2_5', label: 'Seedance 2.5', provider: 'tensor' },
       { id: 'tensor:SEEDANCE_2_5_FLASH', label: 'Seedance 2.5 Flash', provider: 'tensor' },
@@ -138,6 +140,8 @@ export const NODE_DEFS: Record<NodeType, NodeDefinition> = {
       { id: 'rh:seedance-2.0', label: 'Seedance 2.0', provider: 'runninghub' },
       { id: 'rh:seedance-2.0-fast', label: 'Seedance 2.0 Fast', provider: 'runninghub' },
       { id: 'seedance-2.0-mini', label: 'Seedance 2.0 Mini (260615)', provider: 'runninghub' },
+      { id: 'rh:wan-3.0-r2v', label: '阿里 Wan 3.0 R2V 全能参考 (RH)', provider: 'runninghub' },
+      { id: 'rh:wan-3.0-prime', label: '阿里 Wan 3.0 高速版 R2V (RH)', provider: 'runninghub' },
       { id: 'wan-3.0', label: '阿里 Wan 3.0', provider: 'runninghub' },
       { id: 'hailuo-h3', label: '海螺 Hailuo H3', provider: 'runninghub' },
       { id: 'seedance-2.5', label: 'Seedance 2.5 (260628)', provider: 'ark' },

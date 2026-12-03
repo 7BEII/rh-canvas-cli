@@ -6,6 +6,7 @@ import CanvasTopbar from '@/components/CanvasTopbar.vue';
 import NodeSidebar from '@/components/NodeSidebar.vue';
 import CanvasViewport from '@/components/CanvasViewport.vue';
 import SettingsModal from '@/components/SettingsModal.vue';
+import SaveMappingModal from '@/components/SaveMappingModal.vue';
 import TaskDrawer from '@/components/TaskDrawer.vue';
 import { useProjectsStore } from '@/stores/projects';
 import { useCanvasStore } from '@/stores/canvas';
@@ -15,6 +16,7 @@ const canvas = useCanvasStore();
 
 const viewportRef = ref<InstanceType<typeof CanvasViewport> | null>(null);
 const showSettings = ref(false);
+const showSaveModal = ref(false);
 const showTasks = ref(false);
 const viewMode = ref<'canvas' | 'list'>('canvas');
 
@@ -25,9 +27,10 @@ function handleKeydown(event: KeyboardEvent) {
 
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault();
-    void canvas.persistNow(false);
+    if (!showSaveModal.value) showSaveModal.value = true;
     return;
   }
+  if (showSaveModal.value || showSettings.value) return;
   if (inInput) return;
 
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
@@ -73,6 +76,7 @@ onBeforeUnmount(() => {
         v-model:view-mode="viewMode"
         @open-settings="showSettings = true"
         @toggle-tasks="showTasks = !showTasks"
+        @open-save-modal="showSaveModal = true"
       />
 
       <NodeSidebar
@@ -88,7 +92,7 @@ onBeforeUnmount(() => {
       <CanvasViewport v-show="viewMode === 'canvas'" ref="viewportRef" />
 
       <!-- Simplified List View (matches topbar 画布 | 列表 toggle) -->
-      <section v-if="viewMode === 'list'" class="list-view">
+      <section v-if="viewMode === 'list'" class="list-view" :class="{ 'with-drawer': showTasks }">
         <div class="list-inner">
           <div class="list-head">
             <h2>节点列表（{{ canvas.cards.length }}）</h2>
@@ -131,6 +135,7 @@ onBeforeUnmount(() => {
     </div>
 
     <SettingsModal v-if="showSettings" @close="showSettings = false" />
+    <SaveMappingModal v-if="showSaveModal" @close="showSaveModal = false" />
 
     <Transition name="fade">
       <div v-if="canvas.toastMessage" class="toast">{{ canvas.toastMessage }}</div>
@@ -154,13 +159,17 @@ onBeforeUnmount(() => {
 .list-view {
   height: 100%;
   overflow-y: auto;
-  padding: 78px 36px 40px 88px;
+  padding: 76px 28px 40px 84px;
   background: var(--bg);
+  transition: padding-right 0.2s ease;
+}
+
+.list-view.with-drawer {
+  padding-right: 392px;
 }
 
 .list-inner {
-  max-width: 1080px;
-  margin: 0 auto;
+  width: 100%;
 }
 
 .list-head {

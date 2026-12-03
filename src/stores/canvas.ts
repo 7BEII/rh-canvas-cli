@@ -5,6 +5,7 @@ import { NODE_DEFS } from '@/data/nodeDefs';
 import { useProjectsStore } from '@/stores/projects';
 import type {
   CanvasCard,
+  CanvasRunMode,
   CanvasSnapshot,
   CardRef,
   NodeType,
@@ -31,6 +32,11 @@ export const useCanvasStore = defineStore('canvas', () => {
   const clipboard = ref<CanvasCard[]>([]);
 
   const running = ref(false);
+  const canvasRunMode = ref<CanvasRunMode>('mcp');
+  const activeCanvasRunId = ref<string | null>(null);
+  const activeRunChannel = ref<string>('');
+  const activeRunStepLabel = ref<string>('');
+  const activeRunFallbackNotice = ref<string>('');
   const tasks = ref<TaskLogEntry[]>([]);
   const toastMessage = ref('');
   const activeControllers = new Map<string, AbortController>();
@@ -54,12 +60,12 @@ export const useCanvasStore = defineStore('canvas', () => {
     return Array.from(map.values());
   });
 
-  function showToast(msg: string) {
+  function showToast(msg: string, durationMs = 2600) {
     toastMessage.value = msg;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastMessage.value = '';
-    }, 2600);
+    }, durationMs);
   }
 
   function pushHistory() {
@@ -91,6 +97,7 @@ export const useCanvasStore = defineStore('canvas', () => {
       version: 1,
       exportedAt: new Date().toISOString(),
       schemaVersion: 1,
+      canvasRunMode: canvasRunMode.value,
       canvas: {
         cards: sanitizeCardsForPersistence(cards.value),
         seq: seq.value,
@@ -104,7 +111,7 @@ export const useCanvasStore = defineStore('canvas', () => {
     if (!projectsStore.activeProjectId) return;
     try {
       await projectsStore.saveActive(buildSnapshot());
-      if (!quiet) showToast('画布已保存');
+      if (!quiet) showToast('画布与通道配置已保存');
     } catch (err: any) {
       showToast(`保存失败：${err?.message || '未知错误'}`);
     }
@@ -115,6 +122,15 @@ export const useCanvasStore = defineStore('canvas', () => {
     cards.value = Array.isArray(c?.cards) ? sanitizeCardsForPersistence(c.cards) : [];
     viewport.value = c?.viewport ? { ...c.viewport } : { x: 80, y: 60, z: 1 };
     seq.value = typeof c?.seq === 'number' ? c.seq : cards.value.length + 1;
+    const projectsStore = useProjectsStore();
+    const rawMode = String(snapshot?.canvasRunMode || '').toLowerCase();
+    if (rawMode === 'api' || rawMode === 'api_only') {
+      canvasRunMode.value = 'api';
+    } else if (rawMode === 'mcp' || rawMode === 'mcp_only' || rawMode === 'mcp_first') {
+      canvasRunMode.value = 'mcp';
+    } else {
+      canvasRunMode.value = projectsStore.activeRhtvBinding?.canvas_id ? 'mcp' : 'api';
+    }
     undoStack.value = [];
     redoStack.value = [];
   }
@@ -140,7 +156,7 @@ export const useCanvasStore = defineStore('canvas', () => {
       prompt: '',
       model: def.defaultModel,
       aspect: type === 'image' || type === 'storyboard' || type === 'video' ? '16:9' : undefined,
-      resolution: type === 'image' ? '2K' : type === 'video' ? '720p' : undefined,
+      resolution: type === 'image' ? '2K' : type === 'video' ? '1080p' : undefined,
       shotCount: type === 'storyboard' ? 4 : undefined,
       duration: type === 'video' ? 15 : undefined,
       videoMode: type === 'video' ? 'omni' : undefined,
@@ -492,6 +508,18 @@ export const useCanvasStore = defineStore('canvas', () => {
   async function runSingleNode(cardId: string) {
     const card = cards.value.find((c) => c.id === cardId);
     if (!card) return;
+    const projectsStore = useProjectsStore();
+    if (canvasRunMode.value === 'mcp') {
+      if (!projectsStore.activeRhtvBinding?.canvas_id) {
+        const msg = '当前画布未绑定 RunningHub 线上画布，请先在顶部切为 API 模式或从 RH 同步';
+        card.status = 'error';
+        card.error = msg;
+        showToast(msg);
+        return;
+      }
+      await runWholeCanvasDualChannel('mcp', card.rhtv?.node_key || undefined);
+      return;
+    }
     card.status = 'running';
     card.error = '';
     runStartedAt.value[cardId] = Date.now();
@@ -532,7 +560,154 @@ export const useCanvasStore = defineStore('canvas', () => {
     }
   }
 
-  async function runNodesInOrder(targetIds?: string[]) {
+  async function cancelActiveCanvasRun() {
+    if (activeCanvasRunId.value) {
+      const rid = activeCanvasRunId.value;
+      try {
+        const res = await apiClient.cancelCanvasRun(rid);
+        showToast(res.message || '已中止整画布运行');
+      } catch {
+        showToast('已发送中止指令');
+      }
+      return;
+    }
+    const target = cards.value.find((c) => c.status === 'running');
+    if (target) {
+      await cancelNode(target.id);
+    }
+  }
+
+  async function attachToCanvasRun(runId: string): Promise<void> {
+    if (!runId) return;
+    if (activeCanvasRunId.value === runId && running.value) return;
+    running.value = true;
+    activeCanvasRunId.value = runId;
+    let fallbackToasted = false;
+    try {
+      while (true) {
+        const st = await apiClient.getCanvasRun(runId);
+        activeRunChannel.value = st.active_channel || '';
+        const totalSteps = st.steps?.length || 0;
+        const curIdx = Math.min(totalSteps, (st.current_step_index ?? 0) + 1);
+        activeRunStepLabel.value = totalSteps ? `${curIdx}/${totalSteps} · ${st.current_card_name || ''}` : '';
+
+        if (st.fallback_triggered && !fallbackToasted) {
+          fallbackToasted = true;
+          activeRunFallbackNotice.value = st.fallback_reason || '已自动切 API 渠道兜底';
+          showToast(`已自动切换 API 渠道兜底：${st.fallback_reason || 'MCP 异常'}`);
+        }
+
+        for (const step of st.steps || []) {
+          const card = cards.value.find((c) => c.id === step.card_id);
+          if (!card) continue;
+          if (step.status === 'running') {
+            card.status = 'running';
+            card.error = '';
+          } else if (step.status === 'error') {
+            card.status = 'error';
+            card.error = step.message || '执行失败';
+          }
+        }
+        for (const [cid, upd] of Object.entries(st.card_updates || {})) {
+          const card = cards.value.find((c) => c.id === cid);
+          if (!card) continue;
+          card.results = upd.results;
+          card.activeResultIndex = upd.activeResultIndex;
+          card.status = 'done';
+          card.error = '';
+          card.needsUpdate = false;
+        }
+
+        if (st.status === 'done') {
+          await refreshTasks();
+          const chLabel = st.active_channel === 'rhtv-mcp' ? 'RH MCP 整画布' : '多渠道 API';
+          showToast(`整画布运行完成（${chLabel} · 共 ${totalSteps} 步）`);
+          break;
+        }
+        if (st.status === 'canceled') {
+          for (const c of cards.value) {
+            if (c.status === 'running') c.status = 'idle';
+          }
+          await refreshTasks();
+          showToast(st.error || '整画布运行已取消');
+          break;
+        }
+        if (st.status === 'error') {
+          const fullErr = st.error || '未知错误';
+          for (const c of cards.value) {
+            if (c.status === 'running' || c.id === st.current_card_id) {
+              c.status = 'error';
+              c.error = fullErr;
+            }
+          }
+          await refreshTasks();
+          const toastLine = fullErr
+            .split('\n')
+            .filter((l) => l.trim())
+            .slice(0, 2)
+            .join(' · ');
+          showToast(`整画布运行失败：${toastLine}`, 7000);
+          break;
+        }
+        await new Promise((r) => window.setTimeout(r, 2000));
+      }
+    } catch (err: any) {
+      showToast(`同步运行状态失败：${err?.message || '未知错误'}`);
+    } finally {
+      running.value = false;
+      activeCanvasRunId.value = null;
+      activeRunStepLabel.value = '';
+    }
+  }
+
+  async function reattachActiveRunIfAny(projectId?: string): Promise<void> {
+    const pid = projectId || useProjectsStore().activeProjectId;
+    if (!pid || running.value) return;
+    try {
+      const res = await apiClient.listCanvasRuns(pid);
+      const active = (res.runs || []).find((r) => r.status === 'running');
+      if (active?.run_id) {
+        void attachToCanvasRun(active.run_id);
+      }
+    } catch {
+      // ignore if backend does not yet expose /api/canvas-runs
+    }
+  }
+
+  async function runWholeCanvasDualChannel(mode?: CanvasRunMode, targetNodeKey?: string): Promise<void> {
+    if (running.value) return;
+    const projectsStore = useProjectsStore();
+    if (!projectsStore.activeProjectId) {
+      return runNodesInOrder();
+    }
+    const effMode = mode || canvasRunMode.value || 'mcp';
+    running.value = true;
+    activeRunChannel.value = effMode === 'api' ? 'api' : 'rhtv-mcp';
+    activeRunStepLabel.value = '准备中';
+    activeRunFallbackNotice.value = '';
+    try {
+      await persistNow(true);
+      const startRes = await apiClient.startCanvasRun(projectsStore.activeProjectId, {
+        mode: effMode,
+        snapshot: buildSnapshot(),
+        ...(targetNodeKey ? { target_node_key: targetNodeKey } : {}),
+      });
+      const runId = startRes.run_id;
+      running.value = false;
+      await attachToCanvasRun(runId);
+    } catch (err: any) {
+      running.value = false;
+      activeCanvasRunId.value = null;
+      activeRunStepLabel.value = '';
+      showToast(`启动整画布失败：${err?.message || '未知错误'}`);
+    }
+  }
+
+  async function runNodesInOrder(targetIds?: string[]): Promise<void> {
+    const projectsStore = useProjectsStore();
+    if ((!targetIds || !targetIds.length) && projectsStore.activeProjectId) {
+      return runWholeCanvasDualChannel();
+    }
     if (running.value) return;
     const pool = targetIds?.length
       ? cards.value.filter((c) => targetIds.includes(c.id))
@@ -664,6 +839,11 @@ export const useCanvasStore = defineStore('canvas', () => {
     canUndo,
     canRedo,
     running,
+    canvasRunMode,
+    activeCanvasRunId,
+    activeRunChannel,
+    activeRunStepLabel,
+    activeRunFallbackNotice,
     tasks,
     toastMessage,
     showToast,
@@ -693,6 +873,10 @@ export const useCanvasStore = defineStore('canvas', () => {
     runStartedAt,
     runSingleNode,
     cancelNode,
+    cancelActiveCanvasRun,
+    attachToCanvasRun,
+    reattachActiveRunIfAny,
+    runWholeCanvasDualChannel,
     runNodesInOrder,
     refreshTasks,
   };

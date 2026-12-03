@@ -17,6 +17,9 @@ data/settings.json
 # Test-stage canvases (only data/projects/online/ is tracked in Git)
 data/projects/test/
 
+# Large local test output videos (avoid bloating Git repo)
+data/outputs/videos/
+
 # OS & editor files
 .DS_Store
 Thumbs.db

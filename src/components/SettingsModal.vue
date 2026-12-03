@@ -16,7 +16,11 @@ const saving = ref(false);
 const testing = ref(false);
 const testingRh = ref(false);
 const testingTensor = ref(false);
-const provider = ref<'runninghub' | 'ark' | 'tensor'>('tensor');
+const testingMcp = ref(false);
+const provider = ref<'runninghub' | 'ark' | 'tensor'>('runninghub');
+const rhtvMcpEnabled = ref(true);
+const rhtvMcpBridgeUrl = ref('http://127.0.0.1:3789');
+const canvasRunMode = ref<'mcp' | 'api'>('mcp');
 const rhApiKey = ref('');
 const arkApiKey = ref('');
 const volcAk = ref('');
@@ -26,12 +30,17 @@ const tensorBaseUrl = ref('https://openapi.tensorart.me/canvas-openapi');
 const testResult = ref<{ ok: boolean; msg: string } | null>(null);
 const rhTestResult = ref<{ ok: boolean; msg: string } | null>(null);
 const tensorTestResult = ref<{ ok: boolean; msg: string } | null>(null);
+const mcpTestResult = ref<{ ok: boolean; msg: string } | null>(null);
 const migrationInput = ref<HTMLInputElement | null>(null);
 const migrating = ref(false);
 
 async function loadFromBackend() {
   const res = await apiClient.getConfig();
-  provider.value = (res.config.video_provider as 'runninghub' | 'ark' | 'tensor') || 'tensor';
+  provider.value = (res.config.video_provider as 'runninghub' | 'ark' | 'tensor') || 'runninghub';
+  rhtvMcpEnabled.value = res.config.rhtv_mcp_enabled !== false;
+  rhtvMcpBridgeUrl.value = res.config.rhtv_mcp_bridge_url || 'http://127.0.0.1:3789';
+  const rawRm = String(res.config.canvas_run_mode || 'mcp').toLowerCase();
+  canvasRunMode.value = rawRm === 'api' || rawRm === 'api_only' ? 'api' : 'mcp';
   rhApiKey.value = res.config.runninghub_api_key || '';
   arkApiKey.value = res.config.ark_api_key || '';
   volcAk.value = res.config.volc_ak || '';
@@ -157,11 +166,30 @@ async function handleTestTensor() {
   }
 }
 
+async function handleTestMcp() {
+  testingMcp.value = true;
+  mcpTestResult.value = null;
+  try {
+    const res = await apiClient.testRhtvMcpConnection({
+      rhtv_mcp_bridge_url: rhtvMcpBridgeUrl.value.trim(),
+    });
+    mcpTestResult.value = { ok: true, msg: res.message };
+  } catch (err: any) {
+    mcpTestResult.value = { ok: false, msg: err?.message || 'RHTV MCP 连接测试失败' };
+  } finally {
+    testingMcp.value = false;
+  }
+}
+
 async function handleSave() {
   saving.value = true;
   try {
     await apiClient.saveConfig({
       video_provider: provider.value,
+      rhtv_mcp_enabled: rhtvMcpEnabled.value,
+      rhtv_mcp_bridge_url: rhtvMcpBridgeUrl.value.trim() || 'http://127.0.0.1:3789',
+      canvas_run_mode: canvasRunMode.value,
+      mcp_fallback_to_api: false,
       runninghub_api_key: rhApiKey.value.trim(),
       runninghub_base_url: 'https://www.runninghub.cn',
       ark_api_key: arkApiKey.value.trim(),
@@ -173,6 +201,7 @@ async function handleSave() {
       tensor_api_key: tensorApiKey.value.trim(),
       tensor_base_url: tensorBaseUrl.value.trim() || 'https://openapi.tensorart.me/canvas-openapi',
     });
+    canvas.canvasRunMode = canvasRunMode.value;
     await projects.checkHealth();
     const msg =
       provider.value === 'runninghub'
@@ -260,12 +289,13 @@ async function handleSave() {
             <div class="model-pills">
               <span class="model-pill">sand-ai/magi-2/*</span>
               <span class="model-pill">seedream-v5.5 / v5-pro / v5-flash</span>
+              <span class="model-pill">GPT Image 2.6 (Flare/Sunburst)</span>
               <span class="model-pill">GPT Image 2.5 (Flare/Sunburst)</span>
               <span class="model-pill">Nano Banana 2.1 / Lite</span>
               <span class="model-pill">bytedance/seedance-2.5-token/*</span>
               <span class="model-pill">bytedance/seedance-2.5-flash-token/*</span>
               <span class="model-pill">sparkvideo-2.0 / 2.0-fast / 2.0-mini</span>
-              <span class="model-pill">alibaba/wan-3.0/*</span>
+              <span class="model-pill">alibaba/wan-3.0 / wan-3.0-prime (R2V/I2V/T2V)</span>
               <span class="model-pill">minimax/hailuo-h3/*</span>
               <span class="model-pill">media/upload/binary</span>
             </div>
@@ -348,6 +378,34 @@ async function handleSave() {
             </div>
           </div>
         </template>
+
+        <!-- RHTV MCP Channel Box -->
+        <div class="builtin-box">
+          <div class="label-row">
+            <span class="builtin-title">RunningHub RHTV MCP 画布通道（MCP / API 二选一）</span>
+            <button type="button" class="test-btn" :disabled="testingMcp" @click="handleTestMcp">
+              <Loader2 v-if="testingMcp" :size="12" class="spin" />
+              <CheckCircle2 v-else :size="12" />
+              {{ testingMcp ? '检测中…' : '测试 MCP' }}
+            </button>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input v-model="rhtvMcpEnabled" type="checkbox" />
+              <span>启用 RHTV MCP</span>
+            </label>
+          </div>
+          <div class="split" style="margin-top:8px">
+            <select v-model="canvasRunMode" class="field">
+              <option value="mcp">默认通道：MCP（画布级对应跑 RH 线上）</option>
+              <option value="api">默认通道：API（跑本地多渠道节点）</option>
+            </select>
+            <input v-model="rhtvMcpBridgeUrl" class="field" placeholder="MCP 桥接地址 (默认 http://127.0.0.1:3789)" />
+          </div>
+          <div v-if="mcpTestResult" class="test-banner" style="margin-top:6px" :class="{ ok: mcpTestResult.ok, err: !mcpTestResult.ok }">
+            {{ mcpTestResult.msg }}
+          </div>
+        </div>
 
         <!-- Migration Box -->
         <div class="builtin-box migration-box">

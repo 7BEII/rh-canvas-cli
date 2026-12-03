@@ -18,6 +18,7 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 
 from .ark_client import ArkClient, resolve_ark_base_url, resolve_ark_key
+from .rhtv_mcp_client import DEFAULT_BRIDGE_URL, RhtvMcpClient, compute_card_sync_hash
 from .runninghub_client import (
     RunningHubVideoClient,
     is_runninghub_image_model,
@@ -49,13 +50,16 @@ def _aspect_to_size(aspect: str) -> tuple[int, int]:
 class WorkflowRunner:
     """Executes individual canvas nodes using real configured APIs or local preview fallbacks."""
 
-    def __init__(self, settings: SettingsStore) -> None:
+    def __init__(self, settings: SettingsStore, mcp_client: RhtvMcpClient | None = None) -> None:
         self.settings = settings
+        self.mcp_client = mcp_client
         self._lock = threading.RLock()
         self._tasks_path = Path(__file__).resolve().parent.parent / "data" / "tasks.json"
         self._tasks: list[dict[str, Any]] = self._load_tasks()
         self._active_runs: dict[str, dict[str, Any]] = {}
         self._async_runs: dict[str, dict[str, Any]] = {}
+        self._canvas_runs: dict[str, dict[str, Any]] = {}
+        self._canvas_cancel_events: dict[str, threading.Event] = {}
 
     def _load_tasks(self) -> list[dict[str, Any]]:
         if self._tasks_path.exists():
@@ -151,6 +155,488 @@ class WorkflowRunner:
         with self._lock:
             entry = self._async_runs.get(run_id)
             return dict(entry) if entry is not None else None
+
+    @staticmethod
+    def _topological_runnable_cards(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        by_id = {str(c.get("id") or ""): c for c in cards if isinstance(c, dict) and c.get("id")}
+        ordered: list[dict[str, Any]] = []
+        visited: set[str] = set()
+
+        def visit(cid: str) -> None:
+            if cid in visited or cid not in by_id:
+                return
+            visited.add(cid)
+            card = by_id[cid]
+            for ref in card.get("refs") or []:
+                if isinstance(ref, dict) and ref.get("from"):
+                    visit(str(ref["from"]))
+            ordered.append(card)
+
+        for cid in by_id:
+            visit(cid)
+        return [c for c in ordered if str(c.get("type") or "") != "source"]
+
+    def get_canvas_run(self, run_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            entry = self._canvas_runs.get(run_id)
+            return json.loads(json.dumps(entry, ensure_ascii=False)) if entry is not None else None
+
+    def list_canvas_runs(self, project_id: str | None = None, limit: int = 30) -> list[dict[str, Any]]:
+        pid = str(project_id or "").strip()
+        items: list[dict[str, Any]] = []
+        with self._lock:
+            for entry in self._canvas_runs.values():
+                if pid and str(entry.get("project_id") or "") != pid:
+                    continue
+                items.append(json.loads(json.dumps(entry, ensure_ascii=False)))
+            # Also surface active single-node API runs in the unified queue
+            for nid, n_entry in self._async_runs.items():
+                if n_entry.get("status") != "running":
+                    continue
+                if pid:
+                    continue
+                items.append({
+                    "run_id": f"node-{nid}",
+                    "project_id": "",
+                    "project_name": "单节点任务",
+                    "canvas_id": "",
+                    "mode": "api",
+                    "active_channel": "api",
+                    "fallback_triggered": False,
+                    "fallback_reason": "",
+                    "status": "running",
+                    "current_step_index": 0,
+                    "current_card_id": str(n_entry.get("node_id") or ""),
+                    "current_card_name": str(n_entry.get("node_name") or "节点生成中"),
+                    "steps": [{
+                        "index": 0,
+                        "card_id": str(n_entry.get("node_id") or ""),
+                        "card_name": str(n_entry.get("node_name") or "节点"),
+                        "card_type": str(n_entry.get("node_type") or ""),
+                        "node_key": "",
+                        "status": "running",
+                        "channel": "api",
+                        "task_id": "",
+                        "message": "",
+                        "results": [],
+                    }],
+                    "card_updates": {},
+                    "created_at": n_entry.get("created_at") or _now_iso(),
+                    "finished_at": None,
+                    "error": None,
+                })
+        items.sort(key=lambda x: (0 if x.get("status") == "running" else 1, str(x.get("created_at") or "")), reverse=False)
+        running_items = [x for x in items if x.get("status") == "running"]
+        done_items = sorted(
+            [x for x in items if x.get("status") != "running"],
+            key=lambda x: str(x.get("created_at") or ""),
+            reverse=True,
+        )
+        return (running_items + done_items)[: max(1, limit)]
+
+    def cancel_canvas_run(self, run_id: str) -> dict[str, Any]:
+        with self._lock:
+            ev = self._canvas_cancel_events.get(run_id)
+            entry = self._canvas_runs.get(run_id)
+        if ev is not None:
+            ev.set()
+        if entry is not None:
+            cur_card_id = str(entry.get("current_card_id") or "")
+            if cur_card_id:
+                self.cancel_node(cur_card_id)
+        return {"success": True, "cancelled": ev is not None, "message": "已发送整画布中止指令"}
+
+    def start_canvas_run_async(
+        self,
+        *,
+        record: dict[str, Any],
+        project_store: Any,
+        data_root: Path,
+        mode: str | None = None,
+        target_node_key: str | None = None,
+    ) -> str:
+        """
+        Execute an entire canvas with dual-channel orchestration:
+        - mcp_first (default): Run bound RHTV online canvas via MCP; if MCP is unavailable or
+          fails on step K, seamlessly resume from step K using local multi-channel APIs without
+          re-running already succeeded steps 0..K-1.
+        - mcp_only: Run strictly via RHTV MCP.
+        - api_only: Run strictly via local multi-channel APIs (RunningHub / Tensor / Ark).
+        """
+        cfg = self.settings.load()
+        raw_mode = str(mode or cfg.get("canvas_run_mode") or "mcp").strip().lower()
+        # Normalize to clean 2-choice: 'mcp' (canvas-level RH MCP) or 'api' (local multi-channel API)
+        eff_mode = "api" if raw_mode in {"api", "api_only"} else "mcp"
+        mcp_enabled = bool(cfg.get("rhtv_mcp_enabled", True))
+
+        snapshot = json.loads(json.dumps(record.get("snapshot") or {}, ensure_ascii=False))
+        cards = (snapshot.get("canvas") or {}).get("cards") or []
+        runnable = self._topological_runnable_cards(cards)
+
+        binding = record.get("rhtv_binding") if isinstance(record.get("rhtv_binding"), dict) else None
+        rhtv_canvas_id = str((binding or {}).get("canvas_id") or "").strip()
+
+        if eff_mode == "mcp":
+            if not mcp_enabled:
+                raise ValueError("设置中未启用 RHTV MCP 渠道")
+            if not rhtv_canvas_id:
+                raise ValueError("当前画布尚未绑定 RunningHub 线上画布，请先切换为 API 模式或从 RH 同步绑定")
+        elif not runnable:
+            raise ValueError("当前画布没有可执行的生成节点")
+
+        # Prevent duplicate MCP submission on the EXACT same RH canvas while it's running
+        # (different canvases or API mode can run concurrently up to the account's concurrency limit!)
+        if eff_mode == "mcp" and rhtv_canvas_id:
+            with self._lock:
+                for existing_id, existing_entry in self._canvas_runs.items():
+                    if (
+                        existing_entry.get("status") == "running"
+                        and existing_entry.get("mode") == "mcp"
+                        and str(existing_entry.get("canvas_id") or "") == rhtv_canvas_id
+                    ):
+                        return existing_id
+
+        run_id = f"crun-{uuid4().hex[:12]}"
+        cancel_ev = threading.Event()
+        steps_state = [
+            {
+                "index": idx,
+                "card_id": str(c.get("id") or ""),
+                "card_name": str(c.get("name") or c.get("type") or f"Step {idx + 1}"),
+                "card_type": str(c.get("type") or ""),
+                "node_key": str(((c.get("rhtv") or {}).get("node_key")) or ""),
+                "status": "pending",
+                "channel": "rhtv-mcp" if eff_mode == "mcp" else "api",
+                "task_id": "",
+                "message": "",
+                "results": [],
+            }
+            for idx, c in enumerate(runnable)
+        ]
+
+        entry: dict[str, Any] = {
+            "run_id": run_id,
+            "project_id": str(record.get("id") or ""),
+            "project_name": str(record.get("name") or ""),
+            "canvas_id": rhtv_canvas_id,
+            "mode": eff_mode,
+            "active_channel": "rhtv-mcp" if eff_mode == "mcp" else "api",
+            "fallback_triggered": False,
+            "fallback_reason": "",
+            "status": "running",
+            "current_step_index": 0,
+            "current_card_id": steps_state[0]["card_id"] if steps_state else "",
+            "current_card_name": steps_state[0]["card_name"] if steps_state else "",
+            "steps": steps_state,
+            "card_updates": {},
+            "created_at": _now_iso(),
+            "finished_at": None,
+            "error": None,
+        }
+        with self._lock:
+            self._canvas_runs[run_id] = entry
+            self._canvas_cancel_events[run_id] = cancel_ev
+            if len(self._canvas_runs) > 80:
+                oldest = list(self._canvas_runs.keys())[:-80]
+                for k in oldest:
+                    if self._canvas_runs[k].get("status") != "running":
+                        self._canvas_runs.pop(k, None)
+                        self._canvas_cancel_events.pop(k, None)
+
+        def _persist_card_result(card: dict[str, Any], new_results: list[dict[str, Any]], provider_name: str) -> None:
+            card["results"] = [*(card.get("results") or []), *new_results]
+            card["activeResultIndex"] = len(card["results"]) - 1
+            card["status"] = "done"
+            card["error"] = ""
+            card["needsUpdate"] = False
+            with self._lock:
+                entry["card_updates"][card["id"]] = {
+                    "results": card["results"],
+                    "activeResultIndex": card["activeResultIndex"],
+                    "status": "done",
+                    "provider": provider_name,
+                }
+            try:
+                latest_rec = project_store.get(record["id"])
+                latest_snap = latest_rec.get("snapshot") if isinstance(latest_rec.get("snapshot"), dict) else snapshot
+                latest_cards = (latest_snap.get("canvas") or {}).get("cards") or []
+                for lc in latest_cards:
+                    if isinstance(lc, dict) and str(lc.get("id") or "") == str(card.get("id") or ""):
+                        existing_urls = {str(r.get("url") or "") for r in (lc.get("results") or []) if isinstance(r, dict)}
+                        merged = list(lc.get("results") or [])
+                        for nr in new_results:
+                            if str(nr.get("url") or "") not in existing_urls:
+                                merged.append(nr)
+                        lc["results"] = merged
+                        lc["activeResultIndex"] = max(0, len(merged) - 1)
+                        lc["status"] = "done"
+                        lc["error"] = ""
+                        lc["needsUpdate"] = False
+                        break
+                project_store.update(record["id"], snapshot=latest_snap)
+            except Exception:
+                try:
+                    project_store.update(record["id"], snapshot=snapshot)
+                except Exception:
+                    pass
+
+        def _match_local_card_for_remote(nk: str, ntype: str, step_idx: int) -> dict[str, Any] | None:
+            for c in runnable:
+                if str(((c.get("rhtv") or {}).get("node_key")) or "") == nk:
+                    return c
+            same_type = [c for c in runnable if str(c.get("type") or "") == ntype]
+            if same_type:
+                return same_type[min(step_idx, len(same_type) - 1)]
+            return runnable[min(step_idx, len(runnable) - 1)] if runnable else None
+
+        def _worker() -> None:
+            card_by_id = {str(c.get("id") or ""): c for c in cards if isinstance(c, dict) and c.get("id")}
+            last_output_url = ""
+            run_started_t = time.perf_counter()
+            active_mcp_step: dict[str, Any] = {}
+
+            try:
+                if eff_mode == "mcp":
+                    mcp = self.mcp_client or RhtvMcpClient(
+                        bridge_url=str(cfg.get("rhtv_mcp_bridge_url") or DEFAULT_BRIDGE_URL)
+                    )
+                    mcp.test_connection()
+
+                    # Sync ONLY locally replaced source input media (e.g. dragged test photo) to RH;
+                    # NEVER touches prompts, models, or layout of image/video nodes on RH.
+                    mcp.sync_replaced_source_media_only(
+                        record={**record, "snapshot": snapshot},
+                        project_store=project_store,
+                        data_root=data_root,
+                    )
+
+                    # Pure canvas-level correspondence: call the bound RH online canvas directly,
+                    # completely independent of local canvas layout/node edits.
+                    remote_steps = mcp.get_remote_topological_runnable_nodes(rhtv_canvas_id)
+                    if not remote_steps:
+                        raise RuntimeError(f"RH 线上画布 {rhtv_canvas_id} 中没有可运行的生成节点")
+                    if target_node_key:
+                        filtered = [n for n in remote_steps if str(n.get("nodeKey") or "") == str(target_node_key)]
+                        if filtered:
+                            remote_steps = filtered
+
+                    live_steps_state = []
+                    for idx, rn in enumerate(remote_steps):
+                        nk = rn["nodeKey"]
+                        ntype = str(rn.get("type") or "video")
+                        local_c = _match_local_card_for_remote(nk, ntype, idx)
+                        live_steps_state.append({
+                            "index": idx,
+                            "card_id": str(local_c["id"]) if local_c else f"rh-{nk}",
+                            "card_name": str(rn.get("name") or (local_c.get("name") if local_c else f"Step {idx + 1}")),
+                            "card_type": ntype,
+                            "node_key": nk,
+                            "status": "pending",
+                            "channel": "rhtv-mcp",
+                            "task_id": "",
+                            "message": "",
+                            "results": [],
+                        })
+                    with self._lock:
+                        entry["steps"] = live_steps_state
+
+                    for idx, rn in enumerate(remote_steps):
+                        if cancel_ev.is_set():
+                            raise InterruptedError("用户已取消画布运行")
+                        st_item = entry["steps"][idx]
+                        nk = rn["nodeKey"]
+                        ctype = str(rn.get("type") or "video")
+                        model_code = str((rn.get("model") or {}).get("modelCode") or "").strip()
+                        local_card = card_by_id.get(st_item["card_id"])
+                        started_t = time.perf_counter()
+                        started_iso = _now_iso()
+                        active_mcp_step = {
+                            "st_item": st_item,
+                            "idx": idx,
+                            "total": len(remote_steps),
+                            "card_id": st_item["card_id"],
+                            "card_name": st_item["card_name"],
+                            "card_type": ctype,
+                            "provider": f"rhtv-mcp:{model_code or nk}",
+                            "started_t": started_t,
+                            "started_iso": started_iso,
+                            "recorded": False,
+                        }
+                        with self._lock:
+                            entry["current_step_index"] = idx
+                            entry["current_card_id"] = st_item["card_id"]
+                            entry["current_card_name"] = st_item["card_name"]
+                            st_item["status"] = "running"
+                            st_item["channel"] = "rhtv-mcp"
+
+                        def _on_tid(tid: str, item=st_item) -> None:
+                            with self._lock:
+                                item["task_id"] = tid
+
+                        out = mcp.run_single_bound_step(
+                            canvas_id=rhtv_canvas_id,
+                            node_key=nk,
+                            node_type=ctype,
+                            node_name=st_item["card_name"],
+                            step_index=idx + 1,
+                            total_steps=len(remote_steps),
+                            model_code=model_code,
+                            input_names=list(rn.get("inputNames") or []),
+                            output_dir=self.settings.output_dir(),
+                            cancel_event=cancel_ev,
+                            on_task_created=_on_tid,
+                            fallback_prompt=str((local_card or {}).get("prompt") or ""),
+                            timeout_sec=1800.0 if ctype == "video" else 900.0,
+                        )
+                        dur_ms = int((time.perf_counter() - started_t) * 1000)
+                        prov = f"rhtv-mcp:{out.get('model_code') or model_code or nk}"
+                        out_url = self._output_url(out["path"])
+                        last_output_url = out_url
+                        res_item = {
+                            "kind": "video" if ctype == "video" else "image",
+                            "label": f"RH MCP · {st_item['card_name']}",
+                            "name": out["filename"],
+                            "path": str(out["path"]),
+                            "url": out_url,
+                        }
+                        self._save_output_meta(
+                            out["path"],
+                            local_card or {"type": ctype, "name": st_item["card_name"], "model": out.get("model_code") or ""},
+                            prov,
+                            str((local_card or {}).get("prompt") or ""),
+                            duration_ms=dur_ms,
+                            started_at=started_iso,
+                        )
+                        self._record_task(
+                            {
+                                "id": f"task-{uuid4().hex[:10]}",
+                                "node_id": st_item["card_id"],
+                                "node_name": st_item["card_name"],
+                                "node_type": ctype,
+                                "status": "done",
+                                "message": f"RH MCP 整画布步骤 {idx + 1}/{len(remote_steps)} 成功 (taskId: {out['task_id']})",
+                                "provider": prov,
+                                "created_at": started_iso,
+                                "finished_at": _now_iso(),
+                                "duration_ms": dur_ms,
+                            }
+                        )
+                        active_mcp_step["recorded"] = True
+                        if local_card is not None:
+                            _persist_card_result(local_card, [res_item], prov)
+                        with self._lock:
+                            st_item["status"] = "done"
+                            st_item["results"] = [res_item]
+                            st_item["message"] = f"MCP 成功 ({out['task_id']})"
+                else:
+                    # API mode: execute local canvas nodes in topological order via configured multi-channel APIs
+                    for idx, card in enumerate(runnable):
+                        if cancel_ev.is_set():
+                            raise InterruptedError("用户已取消画布运行")
+                        st_item = entry["steps"][idx]
+                        with self._lock:
+                            entry["current_step_index"] = idx
+                            entry["current_card_id"] = card["id"]
+                            entry["current_card_name"] = st_item["card_name"]
+                            st_item["status"] = "running"
+                            st_item["channel"] = "api"
+
+                        upstream_payload = []
+                        for ref in card.get("refs") or []:
+                            if isinstance(ref, dict) and ref.get("from"):
+                                up_card = card_by_id.get(str(ref["from"]))
+                                if up_card is not None:
+                                    upstream_payload.append({"ref": ref, "card": up_card})
+
+                        res = self.run_node(card, upstream_payload)
+                        prov = str(res.get("provider") or "api")
+                        res_list = res.get("results") or []
+                        for item in reversed(res_list):
+                            if isinstance(item, dict) and item.get("kind") in ("video", "image") and item.get("url"):
+                                last_output_url = str(item["url"])
+                                break
+                        _persist_card_result(card, res_list, prov)
+                        with self._lock:
+                            st_item["status"] = "done"
+                            st_item["channel"] = prov
+                            st_item["results"] = res_list
+                            st_item["message"] = str(res.get("message") or "API 执行成功")
+
+                # Update project cover to the final output URL automatically (unless user uploaded a custom local asset cover)
+                try:
+                    existing_cover = str(record.get("cover") or "")
+                    if last_output_url and not existing_cover.startswith("/api/assets/input/"):
+                        project_store.update(record["id"], cover=last_output_url)
+                except Exception:
+                    pass
+
+                with self._lock:
+                    entry["status"] = "done"
+                    entry["finished_at"] = _now_iso()
+            except InterruptedError as exc:
+                err_msg = str(exc) or "用户已取消画布运行"
+                with self._lock:
+                    st_fail = active_mcp_step.get("st_item")
+                    if isinstance(st_fail, dict) and st_fail.get("status") == "running":
+                        st_fail["status"] = "error"
+                        st_fail["message"] = err_msg
+                    entry["status"] = "canceled"
+                    entry["error"] = err_msg
+                    entry["finished_at"] = _now_iso()
+                if eff_mode == "mcp" and not active_mcp_step.get("recorded"):
+                    dur_ms = int((time.perf_counter() - (active_mcp_step.get("started_t") or run_started_t)) * 1000)
+                    self._record_task(
+                        {
+                            "id": f"task-{uuid4().hex[:10]}",
+                            "node_id": active_mcp_step.get("card_id") or record["id"],
+                            "node_name": active_mcp_step.get("card_name") or record.get("name") or "RH 画布",
+                            "node_type": active_mcp_step.get("card_type") or "canvas",
+                            "status": "error",
+                            "message": err_msg,
+                            "provider": active_mcp_step.get("provider") or f"rhtv-mcp:{rhtv_canvas_id or 'canvas'}",
+                            "created_at": active_mcp_step.get("started_iso") or entry["created_at"],
+                            "finished_at": _now_iso(),
+                            "duration_ms": dur_ms,
+                        }
+                    )
+            except Exception as exc:
+                err_msg = str(exc) or "整画布运行失败"
+                with self._lock:
+                    st_fail = active_mcp_step.get("st_item")
+                    if isinstance(st_fail, dict) and st_fail.get("status") == "running":
+                        st_fail["status"] = "error"
+                        st_fail["message"] = err_msg
+                    entry["status"] = "error"
+                    entry["error"] = err_msg
+                    entry["finished_at"] = _now_iso()
+                if eff_mode == "mcp" and not active_mcp_step.get("recorded"):
+                    dur_ms = int((time.perf_counter() - (active_mcp_step.get("started_t") or run_started_t)) * 1000)
+                    step_prefix = (
+                        f"RH MCP 整画布步骤 {active_mcp_step['idx'] + 1}/{active_mcp_step['total']} 失败："
+                        if "idx" in active_mcp_step and "total" in active_mcp_step
+                        else "RH MCP 整画布失败："
+                    )
+                    self._record_task(
+                        {
+                            "id": f"task-{uuid4().hex[:10]}",
+                            "node_id": active_mcp_step.get("card_id") or record["id"],
+                            "node_name": active_mcp_step.get("card_name") or record.get("name") or "RH 画布",
+                            "node_type": active_mcp_step.get("card_type") or "canvas",
+                            "status": "error",
+                            "message": (
+                                err_msg
+                                if err_msg.startswith(("RH MCP", "步骤 ", "节点「"))
+                                else f"{step_prefix}{err_msg}"
+                            ),
+                            "provider": active_mcp_step.get("provider") or f"rhtv-mcp:{rhtv_canvas_id or 'canvas'}",
+                            "created_at": active_mcp_step.get("started_iso") or entry["created_at"],
+                            "finished_at": _now_iso(),
+                            "duration_ms": dur_ms,
+                        }
+                    )
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return run_id
 
     def _record_task(self, entry: dict[str, Any]) -> dict[str, Any]:
         with self._lock:

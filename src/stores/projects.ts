@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { apiClient } from '@/api/client';
-import type { CanvasSnapshot, ProjectRecord, ProjectStage, ProjectSummary } from '@/types/canvas';
+import type { AppConfig, CanvasSnapshot, ProjectRecord, ProjectStage, ProjectSummary, RhtvBinding } from '@/types/canvas';
 
 export type HomeFilter = 'all' | 'online' | 'test';
-export type HomeSort = 'updated' | 'name';
+export type HomeSort = 'rhtv_order' | 'updated' | 'name';
 
 export const useProjectsStore = defineStore('projects', () => {
   const projects = ref<ProjectSummary[]>([]);
@@ -16,10 +16,13 @@ export const useProjectsStore = defineStore('projects', () => {
 
   const search = ref('');
   const filter = ref<HomeFilter>('all');
-  const sortBy = ref<HomeSort>('updated');
+  const sortBy = ref<HomeSort>('rhtv_order');
   const activeProjectId = ref<string | null>(null);
   const activeProjectName = ref('未命名画布');
   const activeProjectStage = ref<ProjectStage>('test');
+  const activeRhtvBinding = ref<RhtvBinding | null>(null);
+  const activeAppConfig = ref<AppConfig | null>(null);
+  const syncingRhtv = ref(false);
   const saving = ref(false);
   const lastSavedAt = ref<string | null>(null);
 
@@ -28,6 +31,20 @@ export const useProjectsStore = defineStore('projects', () => {
     let list = items.filter((p) => !q || p.name.toLowerCase().includes(q));
     if (sortBy.value === 'name') {
       list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+    } else if (sortBy.value === 'rhtv_order') {
+      list = [...list].sort((a, b) => {
+        const ao = a.rhtv_binding?.remote_order;
+        const bo = b.rhtv_binding?.remote_order;
+        const aHasOrder = typeof ao === 'number';
+        const bHasOrder = typeof bo === 'number';
+        if (aHasOrder && bHasOrder) return ao - bo;
+        if (aHasOrder) return -1;
+        if (bHasOrder) return 1;
+        const ar = Number(a.rhtv_binding?.remote_updated_at || 0);
+        const br = Number(b.rhtv_binding?.remote_updated_at || 0);
+        if (ar !== br) return br - ar;
+        return (b.updated_at || '').localeCompare(a.updated_at || '');
+      });
     } else {
       list = [...list].sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
     }
@@ -85,8 +102,51 @@ export const useProjectsStore = defineStore('projects', () => {
     activeProjectId.value = res.project.id;
     activeProjectName.value = res.project.name;
     activeProjectStage.value = res.project.stage === 'online' ? 'online' : 'test';
+    activeRhtvBinding.value = res.project.rhtv_binding || null;
+    activeAppConfig.value = res.project.app_config || null;
     lastSavedAt.value = res.project.updated_at;
     return res.project;
+  }
+
+  async function syncPullAll(stage: ProjectStage = 'online') {
+    syncingRhtv.value = true;
+    try {
+      const res = await apiClient.syncRhtvPullAll({ stage, skip_untitled: true, max_nodes: 120 });
+      await refreshList();
+      return res;
+    } finally {
+      syncingRhtv.value = false;
+    }
+  }
+
+  async function syncPullActive(): Promise<ProjectRecord | null> {
+    if (!activeProjectId.value) return null;
+    syncingRhtv.value = true;
+    try {
+      const res = await apiClient.syncRhtvPullOne(activeProjectId.value);
+      activeProjectName.value = res.project.name;
+      activeRhtvBinding.value = res.project.rhtv_binding || null;
+      activeAppConfig.value = res.project.app_config || null;
+      lastSavedAt.value = res.project.updated_at;
+      await refreshList();
+      return res.project;
+    } finally {
+      syncingRhtv.value = false;
+    }
+  }
+
+  async function syncPushActive() {
+    if (!activeProjectId.value) return null;
+    syncingRhtv.value = true;
+    try {
+      const res = await apiClient.syncRhtvPushOne(activeProjectId.value);
+      activeRhtvBinding.value = res.project.rhtv_binding || null;
+      lastSavedAt.value = res.project.updated_at;
+      await refreshList();
+      return res;
+    } finally {
+      syncingRhtv.value = false;
+    }
   }
 
   async function createBlankProject(name = '未命名画布', stage: ProjectStage = 'test'): Promise<ProjectRecord> {
@@ -125,16 +185,21 @@ export const useProjectsStore = defineStore('projects', () => {
     return res;
   }
 
-  async function saveActive(snapshot: CanvasSnapshot, name?: string) {
+  async function saveActive(snapshot: CanvasSnapshot, name?: string, appConfig?: AppConfig) {
     if (!activeProjectId.value) return;
     saving.value = true;
     try {
       const res = await apiClient.updateProject(activeProjectId.value, {
         name: name ?? activeProjectName.value,
         snapshot,
+        ...(appConfig ? { app_config: appConfig } : {}),
       });
       activeProjectName.value = res.project.name;
       activeProjectStage.value = res.project.stage === 'online' ? 'online' : 'test';
+      activeRhtvBinding.value = res.project.rhtv_binding || null;
+      if (res.project.app_config) {
+        activeAppConfig.value = res.project.app_config;
+      }
       lastSavedAt.value = res.project.updated_at;
       const idx = projects.value.findIndex((p) => p.id === res.project.id);
       const summary: ProjectSummary = {
@@ -145,6 +210,8 @@ export const useProjectsStore = defineStore('projects', () => {
         created_at: res.project.created_at,
         updated_at: res.project.updated_at,
         node_count: res.project.node_count,
+        rhtv_binding: res.project.rhtv_binding,
+        app_config: res.project.app_config,
       };
       if (idx >= 0) projects.value[idx] = { ...projects.value[idx], ...summary };
       else projects.value.unshift(summary);
@@ -198,6 +265,8 @@ export const useProjectsStore = defineStore('projects', () => {
 
   function closeEditor() {
     activeProjectId.value = null;
+    activeRhtvBinding.value = null;
+    activeAppConfig.value = null;
   }
 
   return {
@@ -213,6 +282,9 @@ export const useProjectsStore = defineStore('projects', () => {
     activeProjectId,
     activeProjectName,
     activeProjectStage,
+    activeRhtvBinding,
+    activeAppConfig,
+    syncingRhtv,
     saving,
     lastSavedAt,
     onlineProjects,
@@ -222,6 +294,9 @@ export const useProjectsStore = defineStore('projects', () => {
     checkHealth,
     refreshList,
     openProject,
+    syncPullAll,
+    syncPullActive,
+    syncPushActive,
     createBlankProject,
     importProjectJson,
     importProjectZip,

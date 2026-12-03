@@ -108,6 +108,164 @@ export const apiClient = {
     });
   },
 
+  testRhtvMcpConnection(payload?: { rhtv_mcp_bridge_url?: string }) {
+    return request<{
+      success: boolean;
+      message: string;
+      transport?: string;
+      user_id?: string;
+      site?: string;
+      is_expected_viking?: boolean;
+    }>('/rhtv/test', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    });
+  },
+
+  syncRhtvPullAll(payload?: { stage?: ProjectStage; skip_untitled?: boolean; max_nodes?: number }) {
+    return request<{
+      success: boolean;
+      remote_total: number;
+      created_count: number;
+      updated_count: number;
+      skipped_count: number;
+      error_count: number;
+      created: Array<{ project_id: string; canvas_id: string; name: string }>;
+      updated: Array<{ project_id: string; canvas_id: string; name: string }>;
+      skipped: Array<{ canvas_id: string; name: string; reason: string }>;
+      errors: Array<{ canvas_id: string; name: string; error: string }>;
+    }>('/rhtv/sync/pull-all', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    });
+  },
+
+  syncRhtvPullOne(projectId: string, canvasId?: string) {
+    return request<{ success: boolean; action: string; project: ProjectRecord }>(
+      `/projects/${encodeURIComponent(projectId)}/rhtv/pull`,
+      {
+        method: 'POST',
+        body: JSON.stringify(canvasId ? { canvas_id: canvasId } : {}),
+      },
+    );
+  },
+
+  syncRhtvPushOne(projectId: string) {
+    return request<{
+      success: boolean;
+      canvas_id: string;
+      pushed_count: number;
+      project: ProjectRecord;
+    }>(`/projects/${encodeURIComponent(projectId)}/rhtv/push`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  startCanvasRun(
+    projectId: string,
+    payload?: { mode?: string; snapshot?: CanvasSnapshot; target_node_key?: string },
+  ) {
+    return request<{ success: boolean; run_id: string; status: string }>(
+      `/projects/${encodeURIComponent(projectId)}/run-canvas`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload || {}),
+      },
+    );
+  },
+
+  getCanvasRun(runId: string) {
+    return request<{
+      success: boolean;
+      run_id: string;
+      project_id: string;
+      project_name?: string;
+      canvas_id?: string;
+      mode: string;
+      active_channel: string;
+      fallback_triggered: boolean;
+      fallback_reason: string;
+      status: 'running' | 'done' | 'error' | 'canceled';
+      current_step_index: number;
+      current_card_id: string;
+      current_card_name: string;
+      created_at?: string;
+      finished_at?: string | null;
+      steps: Array<{
+        index: number;
+        card_id: string;
+        card_name: string;
+        card_type: string;
+        node_key: string;
+        status: string;
+        channel: string;
+        task_id: string;
+        message: string;
+        results: CardResult[];
+      }>;
+      card_updates: Record<
+        string,
+        {
+          results: CardResult[];
+          activeResultIndex: number;
+          status: string;
+          provider: string;
+        }
+      >;
+      error?: string | null;
+    }>(`/canvas-runs/${encodeURIComponent(runId)}`);
+  },
+
+  listCanvasRuns(projectId?: string) {
+    const qs = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+    return request<{
+      success: boolean;
+      runs: Array<{
+        run_id: string;
+        project_id: string;
+        project_name?: string;
+        canvas_id?: string;
+        mode: string;
+        active_channel: string;
+        status: 'running' | 'done' | 'error' | 'canceled';
+        current_step_index: number;
+        current_card_id: string;
+        current_card_name: string;
+        created_at?: string;
+        finished_at?: string | null;
+        steps: Array<{
+          index: number;
+          card_id: string;
+          card_name: string;
+          card_type: string;
+          node_key: string;
+          status: string;
+          channel: string;
+          task_id: string;
+          message: string;
+        }>;
+        card_updates?: Record<
+          string,
+          {
+            results: CardResult[];
+            activeResultIndex: number;
+            status: string;
+            provider: string;
+          }
+        >;
+        error?: string | null;
+      }>;
+    }>(`/canvas-runs${qs}`);
+  },
+
+  cancelCanvasRun(runId: string) {
+    return request<{ success: boolean; cancelled: boolean; message: string }>(
+      `/canvas-runs/${encodeURIComponent(runId)}/cancel`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+  },
+
   listProjects(stage?: ProjectStage) {
     const qs = stage ? `?stage=${encodeURIComponent(stage)}` : '';
     return request<{
@@ -128,7 +286,15 @@ export const apiClient = {
     });
   },
 
-  updateProject(id: string, payload: { name?: string; snapshot?: CanvasSnapshot; cover?: string }) {
+  updateProject(
+    id: string,
+    payload: {
+      name?: string;
+      snapshot?: CanvasSnapshot;
+      cover?: string;
+      app_config?: import('@/types/canvas').AppConfig;
+    },
+  ) {
     return request<{ success: boolean; project: ProjectRecord }>(`/projects/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: JSON.stringify(payload),

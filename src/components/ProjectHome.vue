@@ -141,6 +141,20 @@ async function handleRestartServer() {
   }
 }
 
+async function handleSyncRhtvAll() {
+  if (projectsStore.syncingRhtv) return;
+  try {
+    canvasStore.showToast('正在通过 RHTV MCP 拉取最新全部 RH 画布…');
+    const res = await projectsStore.syncPullAll('online');
+    const parts = [`新增 ${res.created_count}`, `更新 ${res.updated_count}`];
+    if (res.skipped_count > 0) parts.push(`跳过 ${res.skipped_count}`);
+    if (res.error_count > 0) parts.push(`失败 ${res.error_count}`);
+    canvasStore.showToast(`RH 画布同步完成：${parts.join(' · ')}`);
+  } catch (err: any) {
+    canvasStore.showToast(`同步 RH 画布失败：${err?.message || 'MCP 未就绪'}`);
+  }
+}
+
 async function handleCreateBlank() {
   if (busyId.value) return;
   busyId.value = '__new__';
@@ -442,6 +456,23 @@ async function handleImportFile(event: Event) {
   }
 }
 
+function isVideoUrl(url?: string) {
+  return /\.(mp4|mov|webm|mkv)(\?|$)/i.test(url || '');
+}
+
+function handleThumbVideoEnter(ev: MouseEvent) {
+  const v = ev.currentTarget as HTMLVideoElement | null;
+  if (v) v.play().catch(() => {});
+}
+
+function handleThumbVideoLeave(ev: MouseEvent) {
+  const v = ev.currentTarget as HTMLVideoElement | null;
+  if (v) {
+    v.pause();
+    try { v.currentTime = 0; } catch {}
+  }
+}
+
 function formatTime(iso: string) {
   if (!iso) return '刚刚';
   try {
@@ -490,6 +521,16 @@ function formatTime(iso: string) {
         >
           <RefreshCw :size="14" :class="{ spin: restarting }" />
           {{ restarting ? '重启中…' : '重启服务' }}
+        </button>
+        <button
+          class="btn"
+          type="button"
+          :disabled="projectsStore.syncingRhtv"
+          title="通过官方 RHTV MCP 一键拉取 RunningHub 线上最新画布并建立双向绑定"
+          @click="handleSyncRhtvAll"
+        >
+          <RefreshCw :size="14" :class="{ spin: projectsStore.syncingRhtv }" />
+          {{ projectsStore.syncingRhtv ? '同步 RH 中…' : '同步 RH 画布' }}
         </button>
         <button class="btn" type="button" @click="emit('open-settings')">
           <Settings :size="15" />
@@ -560,6 +601,7 @@ function formatTime(iso: string) {
           <input v-model="projectsStore.search" class="field search-input" placeholder="搜索上线版本或测试版本…" />
         </div>
         <select v-model="projectsStore.sortBy" class="field sort-select">
+          <option value="rhtv_order">按 RH 画布顺序</option>
           <option value="updated">按最近修改</option>
           <option value="name">按名称排序</option>
         </select>
@@ -662,7 +704,17 @@ function formatTime(iso: string) {
             @contextmenu="openContextMenu($event, proj)"
           >
             <div class="proj-thumb">
-              <img v-if="proj.thumbnail" :src="proj.thumbnail" :alt="proj.name" />
+              <video
+                v-if="proj.thumbnail && isVideoUrl(proj.thumbnail)"
+                :src="proj.thumbnail"
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                @mouseenter="handleThumbVideoEnter"
+                @mouseleave="handleThumbVideoLeave"
+              />
+              <img v-else-if="proj.thumbnail" :src="proj.thumbnail" :alt="proj.name" referrerpolicy="no-referrer" />
               <div v-else class="proj-placeholder">
                 <span>◇</span>
                 <small>{{ proj.node_count }} 个节点</small>
@@ -677,6 +729,18 @@ function formatTime(iso: string) {
                 <Check v-if="isSelected(proj.id)" :size="12" />
               </button>
               <span class="stage-badge online">上线</span>
+              <span
+                v-if="proj.rhtv_binding?.canvas_id"
+                class="stage-badge"
+                :style="{
+                  left: '56px',
+                  background: 'rgba(6,182,212,0.88)',
+                  color: '#090a0d',
+                }"
+                :title="`已绑定 RH 线上画布 ${proj.rhtv_binding.canvas_id}（MCP 直接调 RH 线上画布，支持单向拉取）`"
+              >
+                MCP已绑
+              </span>
               <div class="proj-actions" @click.stop>
                 <button
                   class="btn icon warn"
@@ -783,7 +847,17 @@ function formatTime(iso: string) {
             @contextmenu="openContextMenu($event, proj)"
           >
             <div class="proj-thumb">
-              <img v-if="proj.thumbnail" :src="proj.thumbnail" :alt="proj.name" />
+              <video
+                v-if="proj.thumbnail && isVideoUrl(proj.thumbnail)"
+                :src="proj.thumbnail"
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                @mouseenter="handleThumbVideoEnter"
+                @mouseleave="handleThumbVideoLeave"
+              />
+              <img v-else-if="proj.thumbnail" :src="proj.thumbnail" :alt="proj.name" referrerpolicy="no-referrer" />
               <div v-else class="proj-placeholder">
                 <span>◇</span>
                 <small>{{ proj.node_count }} 个节点</small>
@@ -1269,10 +1343,12 @@ function formatTime(iso: string) {
   overflow: hidden;
 }
 
-.proj-thumb img {
+.proj-thumb img,
+.proj-thumb video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .proj-placeholder {

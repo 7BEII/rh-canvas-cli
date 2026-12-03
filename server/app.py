@@ -14,6 +14,7 @@ from flask import Flask, jsonify, request, send_file, send_from_directory
 from .ark_client import ArkClient, resolve_ark_base_url, resolve_ark_key
 from .asset_store import AssetStore, kind_for_suffix, mime_for_suffix
 from .project_store import ProjectCorruptError, ProjectStore, SnapshotTooLargeError
+from .rhtv_mcp_client import DEFAULT_BRIDGE_URL, RhtvMcpClient, compute_card_sync_hash
 from .runninghub_client import RunningHubVideoClient, resolve_rh_base_url, resolve_rh_key
 from .settings_store import SettingsStore
 from .tensor_client import TensorCanvasClient, resolve_tensor_base_url, resolve_tensor_key
@@ -85,7 +86,9 @@ def create_app() -> Flask:
     projects = ProjectStore(DATA_DIR / "projects")
     assets = AssetStore(DATA_DIR / "assets")
     settings = SettingsStore(DATA_DIR / "settings.json", DATA_DIR / "outputs")
-    runner = WorkflowRunner(settings)
+    init_cfg = settings.load()
+    mcp_client = RhtvMcpClient(bridge_url=str(init_cfg.get("rhtv_mcp_bridge_url") or DEFAULT_BRIDGE_URL))
+    runner = WorkflowRunner(settings, mcp_client=mcp_client)
 
     @app.get("/api/health")
     def health():
@@ -94,30 +97,43 @@ def create_app() -> Flask:
             {
                 "success": True,
                 "service": "rh-canvas-cli",
-                "version": "1.0.0",
+                "version": "1.1.0",
                 "boot_id": SERVER_BOOT_ID,
                 "output_dir": str(settings.output_dir()),
                 "has_ark_key": bool(resolve_ark_key(cfg)),
                 "has_runninghub_key": bool(str(cfg.get("runninghub_api_key") or "").strip()),
                 "has_tensor_key": bool(resolve_tensor_key(cfg)),
                 "has_llm_key": bool(str(cfg.get("llm_api_key") or "").strip()),
+                "rhtv_mcp_enabled": bool(cfg.get("rhtv_mcp_enabled", True)),
+                "canvas_run_mode": str(cfg.get("canvas_run_mode") or "mcp_first"),
+                "mcp_fallback_to_api": bool(cfg.get("mcp_fallback_to_api", True)),
             }
         )
 
     @app.post("/api/server/restart")
     def restart_server():
-        host = os.environ.get("RH_CANVAS_HOST", "127.0.0.1")
-        port = int(os.environ.get("RH_CANVAS_PORT", "5188"))
-
-        def _do_restart() -> None:
-            time.sleep(0.35)
-            try:
-                _spawn_relauncher(host, port)
-            finally:
-                os._exit(0)
-
-        threading.Thread(target=_do_restart, daemon=True).start()
-        return jsonify({"success": True, "restarting": True, "boot_id": SERVER_BOOT_ID})
+        global SERVER_BOOT_ID
+        old_boot_id = SERVER_BOOT_ID
+        # Clean in-process soft restart so Windows job-object hosted processes never die permanently.
+        try:
+            new_cfg = settings.load()
+            mcp_client.bridge_url = str(new_cfg.get("rhtv_mcp_bridge_url") or DEFAULT_BRIDGE_URL).rstrip("/")
+            if getattr(mcp_client, "_proc", None) is not None:
+                try:
+                    mcp_client._proc.terminate()
+                except Exception:
+                    pass
+                mcp_client._proc = None
+        except Exception:
+            pass
+        SERVER_BOOT_ID = uuid4().hex[:10]
+        return jsonify({
+            "success": True,
+            "restarting": True,
+            "soft_restart": True,
+            "boot_id": old_boot_id,
+            "next_boot_id": SERVER_BOOT_ID,
+        })
 
     @app.post("/api/ark/test")
     def test_ark_connection():
@@ -154,6 +170,110 @@ def create_app() -> Flask:
             return jsonify(res)
         except Exception as exc:
             return _json_error(exc, 400)
+
+    @app.post("/api/rhtv/test")
+    def test_rhtv_mcp_connection():
+        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        cfg = settings.load()
+        bridge_url = str(payload.get("rhtv_mcp_bridge_url") or cfg.get("rhtv_mcp_bridge_url") or DEFAULT_BRIDGE_URL).strip()
+        if bridge_url and bridge_url != mcp_client.bridge_url:
+            mcp_client.bridge_url = bridge_url.rstrip("/")
+        try:
+            res = mcp_client.test_connection()
+            return jsonify(res)
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.post("/api/rhtv/sync/pull-all")
+    def rhtv_sync_pull_all():
+        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        default_stage = str(payload.get("stage") or "online").strip().lower()
+        if default_stage not in ("online", "test"):
+            default_stage = "online"
+        skip_untitled = bool(payload.get("skip_untitled", True))
+        max_nodes = int(payload.get("max_nodes", 120))
+        try:
+            res = mcp_client.pull_all_canvases(
+                projects,
+                default_stage=default_stage,
+                skip_untitled=skip_untitled,
+                max_nodes=max_nodes,
+            )
+            return jsonify(res)
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.post("/api/projects/<project_id>/rhtv/pull")
+    def rhtv_sync_pull_one(project_id: str):
+        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        try:
+            rec = projects.get(project_id)
+            rb = rec.get("rhtv_binding") if isinstance(rec.get("rhtv_binding"), dict) else {}
+            canvas_id = str(payload.get("canvas_id") or rb.get("canvas_id") or "").strip()
+            if not canvas_id:
+                return _json_error("当前画布尚未绑定 RunningHub 线上 canvas_id", 400)
+            res = mcp_client.pull_single_canvas(
+                canvas_id=canvas_id,
+                project_store=projects,
+                meta={"name": rec.get("name") or rb.get("canvas_name")},
+                target_project_id=project_id,
+                default_stage=str(rec.get("stage") or "online"),
+            )
+            return jsonify({"success": True, **res})
+        except FileNotFoundError as exc:
+            return _json_error(exc, 404)
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.post("/api/projects/<project_id>/rhtv/push")
+    def rhtv_sync_push_one(project_id: str):
+        try:
+            rec = projects.get(project_id)
+            res = mcp_client.push_canvas_changes(record=rec, project_store=projects, data_root=DATA_DIR)
+            return jsonify(res)
+        except FileNotFoundError as exc:
+            return _json_error(exc, 404)
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.post("/api/projects/<project_id>/run-canvas")
+    def run_project_canvas(project_id: str):
+        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        mode = payload.get("mode")
+        snapshot = payload.get("snapshot")
+        target_node_key = str(payload.get("target_node_key") or "").strip() or None
+        try:
+            if isinstance(snapshot, dict):
+                projects.update(project_id, snapshot=snapshot)
+            rec = projects.get(project_id)
+            run_id = runner.start_canvas_run_async(
+                record=rec,
+                project_store=projects,
+                data_root=DATA_DIR,
+                mode=str(mode) if mode else None,
+                target_node_key=target_node_key,
+            )
+            return jsonify({"success": True, "run_id": run_id, "status": "running"}), 202
+        except FileNotFoundError as exc:
+            return _json_error(exc, 404)
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.get("/api/canvas-runs")
+    def list_canvas_runs_route():
+        project_id = str(request.args.get("project_id") or "").strip() or None
+        return jsonify({"success": True, "runs": runner.list_canvas_runs(project_id=project_id)})
+
+    @app.get("/api/canvas-runs/<run_id>")
+    def get_canvas_run_status(run_id: str):
+        entry = runner.get_canvas_run(run_id)
+        if entry is None:
+            return _json_error("整画布运行任务不存在或服务已重启", 404)
+        return jsonify({"success": True, **entry})
+
+    @app.post("/api/canvas-runs/<run_id>/cancel")
+    def cancel_canvas_run_route(run_id: str):
+        return jsonify(runner.cancel_canvas_run(run_id))
 
     @app.get("/api/projects")
     def list_projects():
@@ -199,11 +319,52 @@ def create_app() -> Flask:
     def update_project(project_id: str):
         payload: dict[str, Any] = request.get_json(silent=True) or {}
         try:
+            existing = projects.get(project_id)
+            next_binding = None
+            rb = existing.get("rhtv_binding")
+            snap = payload.get("snapshot")
+            # Protect active/recent backend canvas-run results from being erased by stale browser autosaves
+            if isinstance(snap, dict):
+                active_runs = runner.list_canvas_runs(project_id=project_id, limit=3)
+                run_updates: dict[str, Any] = {}
+                for ar in active_runs:
+                    if ar.get("status") == "running" and isinstance(ar.get("card_updates"), dict):
+                        run_updates.update(ar["card_updates"])
+                if run_updates:
+                    for c in (snap.get("canvas") or {}).get("cards") or []:
+                        if not isinstance(c, dict):
+                            continue
+                        upd = run_updates.get(str(c.get("id") or ""))
+                        if not isinstance(upd, dict):
+                            continue
+                        existing_urls = {str(r.get("url") or "") for r in (c.get("results") or []) if isinstance(r, dict)}
+                        merged = list(c.get("results") or [])
+                        added = False
+                        for nr in upd.get("results") or []:
+                            if isinstance(nr, dict) and str(nr.get("url") or "") not in existing_urls:
+                                merged.append(nr)
+                                added = True
+                        if added:
+                            c["results"] = merged
+                            c["activeResultIndex"] = len(merged) - 1
+                            c["status"] = "done"
+            if isinstance(rb, dict) and rb.get("canvas_id") and isinstance(snap, dict):
+                cards = (snap.get("canvas") or {}).get("cards") or []
+                is_dirty = any(
+                    isinstance(c, dict)
+                    and isinstance(c.get("rhtv"), dict)
+                    and c["rhtv"].get("node_key")
+                    and compute_card_sync_hash(c) != c["rhtv"].get("content_hash")
+                    for c in cards
+                )
+                next_binding = {**rb, "sync_status": "local_dirty" if is_dirty else "synced"}
             record = projects.update(
                 project_id,
                 name=payload.get("name"),
-                snapshot=payload.get("snapshot"),
+                snapshot=snap,
                 cover=payload.get("cover"),
+                rhtv_binding=next_binding,
+                app_config=payload.get("app_config"),
             )
             return jsonify({"success": True, "project": record})
         except FileNotFoundError as exc:

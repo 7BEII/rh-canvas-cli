@@ -47,6 +47,27 @@ export interface CardResult {
   backendPath?: boolean;
 }
 
+export interface CardRhtvMeta {
+  node_key: string;
+  model_code?: string;
+  remote_status?: string;
+  remote_media_url?: string;
+  content_hash?: string;
+}
+
+export interface RhtvBinding {
+  canvas_id: string;
+  canvas_name?: string;
+  space?: string;
+  remote_view_version?: string;
+  remote_updated_at?: string;
+  remote_order?: number | null;
+  local_synced_at?: string;
+  sync_status?: 'synced' | 'local_dirty' | 'remote_newer' | 'unbound' | string;
+}
+
+export type CanvasRunMode = 'mcp' | 'api';
+
 export interface CanvasCard {
   id: string;
   type: NodeType;
@@ -57,6 +78,7 @@ export interface CanvasCard {
   height?: number;
   mediaKind?: 'image' | 'video' | 'audio';
   arkAssetId?: string;
+  rhtv?: CardRhtvMeta;
   selected?: boolean;
   prompt?: string;
   text?: string;
@@ -97,6 +119,7 @@ export interface CanvasSnapshot {
   exportedAt?: string;
   schemaVersion?: number;
   outputDir?: string;
+  canvasRunMode?: CanvasRunMode;
   canvas: {
     cards: CanvasCard[];
     seq: number;
@@ -105,6 +128,22 @@ export interface CanvasSnapshot {
 }
 
 export type ProjectStage = 'online' | 'test';
+
+export interface AppSlotMapping {
+  key: string;
+  label: string;
+  node_id: string;
+  kind: 'image' | 'video' | 'audio' | 'text';
+  required?: boolean;
+}
+
+export interface AppConfig {
+  enabled: boolean;
+  app_id: string;
+  description?: string;
+  inputs: AppSlotMapping[];
+  outputs: AppSlotMapping[];
+}
 
 export interface ProjectSummary {
   schema_version: number;
@@ -116,6 +155,8 @@ export interface ProjectSummary {
   node_count: number;
   thumbnail?: string;
   has_custom_cover?: boolean;
+  rhtv_binding?: RhtvBinding;
+  app_config?: AppConfig;
 }
 
 export interface ProjectRecord extends ProjectSummary {
@@ -161,6 +202,11 @@ export interface PresetTemplate {
 
 export interface AppSettings {
   video_provider?: 'runninghub' | 'ark' | 'tensor';
+  rhtv_mcp_enabled?: boolean;
+  rhtv_mcp_bridge_url?: string;
+  canvas_run_mode?: CanvasRunMode;
+  mcp_fallback_to_api?: boolean;
+  api_fallback_order?: string[];
   ark_api_key: string;
   ark_base_url: string;
   ark_video_model: string;

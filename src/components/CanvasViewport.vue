@@ -611,7 +611,7 @@ defineExpose({ fitToContainer, addNodeAtCenter, handleAutoLayout });
       <div class="quick-title">快捷添加节点</div>
       <button
         type="button"
-        @click="createFromQuickMenu('video', { name: 'Seedance 2.0 Mini', videoMode: 'omni', width: 210, height: 280 })"
+        @click="createFromQuickMenu('video', { name: 'MAGI-2 视频生成', model: 'rh:magi-2', resolution: '1080p', videoMode: 'omni', width: 210, height: 280 })"
       >
         <i class="lime" /> 视频生成（全能参考）
       </button>

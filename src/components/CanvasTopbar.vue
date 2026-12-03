@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   LayoutGrid,
   List,
@@ -25,6 +25,7 @@ const emit = defineEmits<{
   (e: 'update:viewMode', mode: 'canvas' | 'list'): void;
   (e: 'open-settings'): void;
   (e: 'toggle-tasks'): void;
+  (e: 'open-save-modal'): void;
 }>();
 
 const canvas = useCanvasStore();
@@ -56,6 +57,19 @@ watch(
   { immediate: true },
 );
 
+onMounted(() => {
+  if (projects.activeProjectId) {
+    void canvas.reattachActiveRunIfAny(projects.activeProjectId);
+  }
+});
+
+watch(
+  () => projects.activeProjectId,
+  (pid) => {
+    if (pid) void canvas.reattachActiveRunIfAny(pid);
+  },
+);
+
 onBeforeUnmount(() => {
   if (timer) {
     clearInterval(timer);
@@ -64,9 +78,20 @@ onBeforeUnmount(() => {
 });
 
 async function handleStopRunning() {
-  const target = runningCard.value;
-  if (target) {
-    await canvas.cancelNode(target.id);
+  await canvas.cancelActiveCanvasRun();
+}
+
+async function handlePullRhtv() {
+  if (projects.syncingRhtv || !projects.activeRhtvBinding?.canvas_id) return;
+  try {
+    canvas.showToast('正在从 RunningHub 线上拉取最新画布…');
+    const updated = await projects.syncPullActive();
+    if (updated) {
+      canvas.loadSnapshot(updated.snapshot);
+      canvas.showToast('已从 RH 线上同步最新节点与连线');
+    }
+  } catch (err: any) {
+    canvas.showToast(`拉取同步失败：${err?.message || '未知错误'}`);
   }
 }
 
@@ -112,7 +137,10 @@ async function handleExportZip() {
 
 async function handleRestartServer() {
   if (restarting.value) return;
-  if (isAnyRunning.value && !window.confirm('当前有节点正在运行，重启后端服务会中断本地任务，确定重启吗？')) {
+  const promptMsg = isAnyRunning.value
+    ? '当前有节点正在运行，重启后端服务会中断本地任务，确定重启吗？'
+    : '确定要重启本地后端服务吗？';
+  if (!window.confirm(promptMsg)) {
     return;
   }
   restarting.value = true;
@@ -192,20 +220,25 @@ async function handleRestartServer() {
         </button>
       </div>
 
-      <button class="pill-icon-btn" type="button" title="保存 (Ctrl+S)" @click="canvas.persistNow(false)">
-        <Save :size="15" />
-      </button>
       <button class="pill-icon-btn" type="button" title="打包导出画布 ZIP（含素材）" @click="handleExportZip">
         <Download :size="15" />
       </button>
+
+      <div v-if="projects.activeRhtvBinding?.canvas_id" class="mode-switch" :title="`已绑定 RH 画布 ${projects.activeRhtvBinding.canvas_id}（单向同步 RH 线上画布）`">
+        <button
+          type="button"
+          class="mode-pill"
+          :disabled="projects.syncingRhtv || isAnyRunning"
+          title="从 RunningHub 线上画布单向拉取最新节点与产物"
+          @click="handlePullRhtv"
+        >
+          {{ projects.syncingRhtv ? '同步中…' : '↓ RH拉取' }}
+        </button>
+      </div>
     </div>
 
     <div class="bar-right">
       <span v-if="projects.saving" class="status-text">保存中…</span>
-
-      <button class="pill-icon-btn" type="button" title="历史记录与成片" @click="emit('toggle-tasks')">
-        <Clock :size="15" />
-      </button>
 
       <button
         class="pill-icon-btn"
@@ -215,6 +248,10 @@ async function handleRestartServer() {
         @click="handleRestartServer"
       >
         <RotateCw :size="15" :class="{ spin: restarting }" />
+      </button>
+
+      <button class="pill-icon-btn" type="button" title="任务队列与运行日志" @click="emit('toggle-tasks')">
+        <Clock :size="15" />
       </button>
 
       <button class="pill-icon-btn" type="button" title="API 与全局设置" @click="emit('open-settings')">
@@ -232,6 +269,45 @@ async function handleRestartServer() {
         <span>停止</span>
       </button>
 
+      <div class="mode-switch" title="整画布运行通道（2选一：MCP 跑 RH 线上对应画布，API 跑本地多渠道节点）">
+        <button
+          type="button"
+          class="mode-pill"
+          :class="{ active: canvas.canvasRunMode === 'mcp' }"
+          :disabled="isAnyRunning"
+          @click="
+            canvas.canvasRunMode = 'mcp';
+            canvas.persistNow(true);
+          "
+        >
+          MCP
+        </button>
+        <button
+          type="button"
+          class="mode-pill"
+          :class="{ active: canvas.canvasRunMode === 'api' }"
+          :disabled="isAnyRunning"
+          @click="
+            canvas.canvasRunMode = 'api';
+            canvas.persistNow(true);
+          "
+        >
+          API
+        </button>
+      </div>
+
+      <button
+        class="mode-pill active"
+        type="button"
+        :disabled="projects.saving"
+        title="保存当前画布并确认 loadimage / save_video 节点映射 (Ctrl+S)"
+        style="height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(168, 85, 247, 0.45)"
+        @click="emit('open-save-modal')"
+      >
+        <Save :size="13" />
+        <span>{{ projects.saving ? '保存中…' : '保存画布' }}</span>
+      </button>
+
       <button
         class="run-pill"
         type="button"
@@ -243,7 +319,7 @@ async function handleRestartServer() {
         <span>
           {{
             isAnyRunning
-              ? `生成中 · ${runningCard?.name || '画布'} ${elapsedSec}s`
+              ? `${canvas.activeRunChannel === 'rhtv-mcp' ? 'MCP' : 'API'} · ${canvas.activeRunStepLabel || runningCard?.name || '画布'} ${elapsedSec}s`
               : '运行画布'
           }}
         </span>

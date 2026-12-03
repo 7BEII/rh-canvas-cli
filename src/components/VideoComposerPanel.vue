@@ -664,6 +664,12 @@ function onEditorBlur() {
 }
 
 const estimatedPrice = computed(() => {
+  if (canvas.canvasRunMode === 'mcp') {
+    return {
+      text: 'RH 画布积分',
+      detail: 'RunningHub MCP 画布模式：按 RH 线上画布积分规则实扣（与 RH 网页画布扣费完全一致，不走 OpenAPI 现金余额）',
+    };
+  }
   const res = effectiveResolution.value.toLowerCase();
   const dur = effectiveDuration.value;
   const batch = Math.max(1, Number(props.card.batchCount || 1));
@@ -692,10 +698,23 @@ const estimatedPrice = computed(() => {
       const coins = Math.round(total * 100);
       return {
         text: `~¥${total.toFixed(2)}`,
-        detail: `RunningHub MAGI-2 参考计费：¥0.66/秒 × ${dur}秒 × ${batch} = ¥${total.toFixed(2)}（约 ${coins} 积分 · 1080p 含音效；最终以 RunningHub 返回实扣为准）`,
+        detail: `RunningHub MAGI-2 参考计费：¥0.66/秒 × ${dur}秒 × ${batch} = ¥${total.toFixed(2)}（约 ${coins} 积分 · 1080p 原生含音效；最终以 RunningHub 返回实扣为准）`,
       };
     }
-    // Baseline calibrated against live RunningHub sparkvideo-2.0-mini billing (5s multimodal w/ video = ¥4.00)
+    if (modelId === 'seedance-2.5-flash' || modelId === 'seedance-2.5') {
+      // Calibrated against RunningHub official Token billing (¥35/M w/ ref video, ¥57.5/M w/o; 2.5 = ¥52.5/M w/ ref, ¥87.5/M w/o)
+      const isPro = modelId === 'seedance-2.5';
+      const tokPerSec = res === '480p' ? 9600 : res === '1080p' ? 48600 : 21600;
+      const unitPerM = hasVideoRef ? (isPro ? 52.5 : 35.0) : (isPro ? 87.5 : 57.5);
+      // With ref video, completion_tokens includes both input ref video + output video (~2x duration)
+      const billableSec = hasVideoRef ? dur * 2 : dur;
+      const total = ((tokPerSec * billableSec) / 1_000_000) * unitPerM * batch;
+      return {
+        text: `~¥${total.toFixed(2)}`,
+        detail: `RunningHub Token 计费预估：约 ¥${total.toFixed(2)}（${currentModelLabel.value} · ${res} ${dur}秒${hasVideoRef ? ' · 含参考视频叠加 Token' : ''} × ${batch}；¥${unitPerM}/百万 tokens）`,
+      };
+    }
+    // Baseline calibrated against live RunningHub sparkvideo-2.0* per-second billing
     const baseRate = hasVideoRef
       ? res === '1080p'
         ? 1.0

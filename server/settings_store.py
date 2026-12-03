@@ -18,7 +18,12 @@ class SettingsStore:
 
     def _defaults(self) -> dict[str, Any]:
         return {
-            "video_provider": "tensor",
+            "video_provider": "runninghub",
+            "rhtv_mcp_enabled": True,
+            "rhtv_mcp_bridge_url": "http://127.0.0.1:3789",
+            "canvas_run_mode": "mcp",
+            "mcp_fallback_to_api": False,
+            "api_fallback_order": ["runninghub", "tensor", "ark"],
             "ark_api_key": "",
             "ark_base_url": "https://ark.cn-beijing.volces.com/api/v3",
             "ark_video_model": "",

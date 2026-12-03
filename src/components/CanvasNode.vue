@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import {
   Image as ImageIcon,
   Film,
@@ -15,6 +15,7 @@ import {
   Link2,
   Copy,
   Check,
+  GripHorizontal,
 } from 'lucide-vue-next';
 import { apiClient } from '@/api/client';
 import { NODE_DEFS } from '@/data/nodeDefs';
@@ -34,13 +35,56 @@ const emit = defineEmits<{
 
 const canvas = useCanvasStore();
 const fileInput = ref<HTMLInputElement | null>(null);
+const labelInputRef = ref<HTMLInputElement | null>(null);
 const audioRef = ref<HTMLAudioElement | null>(null);
 const genVideoRef = ref<HTMLVideoElement | null>(null);
 const uploading = ref(false);
 const playingAudio = ref(false);
 const copiedError = ref(false);
+const editingName = ref(false);
 const elapsedSec = ref(0);
 let elapsedTimer: ReturnType<typeof setInterval> | null = null;
+
+function startRename() {
+  editingName.value = true;
+  void nextTick(() => {
+    labelInputRef.value?.focus();
+    labelInputRef.value?.select();
+  });
+}
+
+function finishRename() {
+  if (!editingName.value) return;
+  editingName.value = false;
+  canvas.scheduleSave();
+}
+
+const INTERACTIVE_SELECTOR = 'select, textarea, input, button, a, video[controls], .no-drag';
+
+function onNodePointerDown(event: PointerEvent) {
+  event.stopPropagation();
+
+  const target = event.target as HTMLElement | null;
+  const isInteractive = Boolean(target?.closest(INTERACTIVE_SELECTOR));
+
+  if (event.ctrlKey || event.metaKey || event.shiftKey) {
+    if (!isInteractive && event.button === 0) {
+      canvas.toggleSelect(props.card.id);
+    }
+    return;
+  }
+
+  if (isInteractive) {
+    if (!props.card.selected) {
+      canvas.selectOnly(props.card.id);
+    }
+    return;
+  }
+
+  if (event.button === 0) {
+    emit('drag-start', event, props.card);
+  }
+}
 
 function syncElapsed() {
   const started = canvas.runStartedAt[props.card.id];
@@ -153,7 +197,13 @@ const imageResolutionOptions = computed<string[]>(() => {
   if (m === 'rh:seedream-5.5') return ['1K', '1.5K', '2K', '3K'];
   if (m === 'rh:seedream-5-flash') return ['1K', '1.5K', '2K'];
   if (m === 'rh:seedream-5-pro') return ['1K', '2K'];
-  if (m === 'rh:gpt-image-2.5-flare' || m === 'rh:gpt-image-2.5-sunburst' || m === 'rh:nano-banana-2.1') {
+  if (
+    m === 'rh:gpt-image-2.6-sunburst' ||
+    m === 'rh:gpt-image-2.6-flare' ||
+    m === 'rh:gpt-image-2.5-flare' ||
+    m === 'rh:gpt-image-2.5-sunburst' ||
+    m === 'rh:nano-banana-2.1'
+  ) {
     return ['1K', '2K', '4K'];
   }
   return [];
@@ -188,6 +238,7 @@ const connectedImageRefs = computed<Array<{ tag: string; name: string }>>(() => 
 
 const imageMaxRefs = computed(() => {
   const m = (props.card.model || '').toLowerCase();
+  if (m.startsWith('rh:gpt-image-2.6')) return 16;
   if (m.startsWith('rh:gpt-image-2.5') || m.startsWith('rh:nano-banana')) return 3;
   if (m.startsWith('rh:seedream')) return 10;
   return 10;
@@ -298,12 +349,9 @@ const cardHeight = computed(() => {
 });
 
 const mediaSrc = computed(() => activeResult.value?.url || activeResult.value?.dataUrl || '');
+const isDragOverMedia = ref(false);
 
-async function handleFileUpload(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
+async function replaceWithFile(file: File) {
   uploading.value = true;
   try {
     const res = await apiClient.uploadAsset(file);
@@ -324,12 +372,76 @@ async function handleFileUpload(event: Event) {
     canvas.scheduleSave();
     const adjusted = Boolean((res.asset as any)?.duration_adjusted);
     canvas.showToast(
-      adjusted ? `已替换素材并自动适配时长（2-15s）：${res.asset.name}` : `已替换素材：${res.asset.name}`,
+      adjusted ? `已替换素材并自动适配时长（2-15s）：${res.asset.name}` : `已替换测试素材：${res.asset.name}`,
     );
   } catch (err: any) {
     canvas.showToast(`上传失败：${err?.message || '未知错误'}`);
   } finally {
     uploading.value = false;
+  }
+}
+
+async function handleFileUpload(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  await replaceWithFile(file);
+}
+
+function onSourceDragOver(event: DragEvent) {
+  if (props.card.type !== 'source') return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+  isDragOverMedia.value = true;
+}
+
+function onSourceDragLeave(event: DragEvent) {
+  if (props.card.type !== 'source') return;
+  event.stopPropagation();
+  const cur = event.currentTarget as HTMLElement | null;
+  const rel = event.relatedTarget as Node | null;
+  if (cur && rel && cur.contains(rel)) return;
+  isDragOverMedia.value = false;
+}
+
+async function onSourceDrop(event: DragEvent) {
+  if (props.card.type !== 'source') return;
+  event.preventDefault();
+  event.stopPropagation();
+  isDragOverMedia.value = false;
+
+  const files = event.dataTransfer?.files;
+  if (files && files.length > 0) {
+    await replaceWithFile(files[0]);
+    return;
+  }
+
+  const histRaw = event.dataTransfer?.getData('application/x-rh-history-output');
+  if (histRaw) {
+    try {
+      const item = JSON.parse(histRaw);
+      if (item?.url) {
+        playingAudio.value = false;
+        props.card.mediaKind = item.kind === 'video' ? 'video' : 'image';
+        props.card.results = [
+          {
+            kind: props.card.mediaKind,
+            label: item.name || '历史素材',
+            name: item.name || '历史素材',
+            url: item.url,
+          },
+        ];
+        props.card.activeResultIndex = 0;
+        props.card.status = 'done';
+        canvas.markDownstreamStale(props.card.id, '参考素材已更新');
+        canvas.scheduleSave();
+        canvas.showToast(`已替换素材：${item.name || '任务队列产物'}`);
+      }
+    } catch {
+      // ignore
+    }
   }
 }
 
@@ -369,6 +481,10 @@ function onVideoShieldPointerDown(event: PointerEvent) {
   if (event.button !== 0) return;
   event.stopPropagation();
   event.preventDefault();
+  if (event.ctrlKey || event.metaKey || event.shiftKey) {
+    canvas.toggleSelect(props.card.id);
+    return;
+  }
   shieldDownPos = { x: event.clientX, y: event.clientY };
   shieldDragged = false;
 
@@ -409,6 +525,49 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   event.stopPropagation();
   if (!props.card.selected) canvas.selectOnly(props.card.id);
 }
+
+const resizing = ref(false);
+
+const imagePreviewHeight = computed(() => {
+  if (props.card.type !== 'image') return 180;
+  const h = props.card.height || 220;
+  return Math.max(140, Math.min(640, Math.round(h * 0.78)));
+});
+
+function onResizePointerDown(event: PointerEvent) {
+  if (event.button !== 0) return;
+  event.stopPropagation();
+  event.preventDefault();
+  if (!props.card.selected) canvas.selectOnly(props.card.id);
+
+  resizing.value = true;
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const startW = cardWidth.value;
+  const startH = cardHeight.value || (props.card.type === 'image' ? 240 : 200);
+  const minW = props.card.type === 'image' ? 280 : props.card.type === 'video' ? 180 : 120;
+  const minH = props.card.type === 'source' && resolvedMediaKind.value === 'audio' ? 88 : 130;
+
+  const onMove = (e: PointerEvent) => {
+    const z = Math.max(0.15, canvas.viewport.z || 1);
+    const dw = (e.clientX - startX) / z;
+    const dh = (e.clientY - startY) / z;
+    props.card.width = Math.round(Math.max(minW, Math.min(960, startW + dw)));
+    props.card.height = Math.round(Math.max(minH, Math.min(960, startH + dh)));
+  };
+
+  const onUp = () => {
+    resizing.value = false;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp, true);
+    window.removeEventListener('pointercancel', onUp, true);
+    canvas.scheduleSave();
+  };
+
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('pointercancel', onUp, true);
+}
 </script>
 
 <template>
@@ -427,15 +586,11 @@ function onVideoControlsPointerDown(event: PointerEvent) {
       top: card.y + 'px',
       width: cardWidth + 'px',
     }"
-    @pointerdown.stop="
-      $event.ctrlKey || $event.metaKey || $event.shiftKey
-        ? canvas.toggleSelect(card.id)
-        : !card.selected && canvas.selectOnly(card.id)
-    "
+    @pointerdown="onNodePointerDown"
     @pointerup="acceptsConnection && onInputDrop()"
   >
     <!-- External Label Row Above Card (RHTV style) -->
-    <div class="rh-label-row" @pointerdown.stop="emit('drag-start', $event, card)">
+    <div class="rh-label-row">
       <span class="rh-label-icon">
         <ImageIcon v-if="resolvedMediaKind === 'image'" :size="13" />
         <Film v-else-if="resolvedMediaKind === 'video'" :size="13" />
@@ -443,12 +598,24 @@ function onVideoControlsPointerDown(event: PointerEvent) {
         <FileText v-else :size="13" />
       </span>
       <input
+        v-if="editingName"
+        ref="labelInputRef"
         v-model="card.name"
         class="rh-label-input"
-        @pointerdown.stop
+        @blur="finishRename"
+        @keydown.enter.prevent="finishRename"
+        @keydown.esc.prevent="finishRename"
         @change="canvas.scheduleSave()"
       />
-      <div class="rh-quick-actions" @pointerdown.stop>
+      <span
+        v-else
+        class="rh-label-text"
+        title="按住拖拽移动节点，双击重命名"
+        @dblclick.stop="startRename"
+      >
+        {{ card.name || def.title }}
+      </span>
+      <div class="rh-quick-actions">
         <button
           v-if="card.type === 'source'"
           type="button"
@@ -515,9 +682,18 @@ function onVideoControlsPointerDown(event: PointerEvent) {
     <div
       v-if="card.type === 'source'"
       class="rh-surface media-surface"
+      :class="{ 'drag-over-replace': isDragOverMedia }"
       :style="{ height: (cardHeight || 200) + 'px' }"
-      @pointerdown.stop="emit('drag-start', $event, card)"
+      @dragenter="onSourceDragOver"
+      @dragover="onSourceDragOver"
+      @dragleave="onSourceDragLeave"
+      @drop="onSourceDrop"
     >
+      <div v-if="isDragOverMedia || uploading" class="source-drop-overlay">
+        <Loader2 v-if="uploading" :size="22" class="spin lime" />
+        <Upload v-else :size="22" class="lime" />
+        <span>{{ uploading ? '上传替换中…' : '松手替换此素材' }}</span>
+      </div>
       <input
         ref="fileInput"
         type="file"
@@ -543,7 +719,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
             :style="{ height: h + '%' }"
           />
         </div>
-        <div class="audio-foot" @pointerdown.stop>
+        <div class="audio-foot">
           <button
             v-if="mediaSrc"
             type="button"
@@ -590,7 +766,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
 
       <!-- Image Reference Card -->
       <div v-else class="image-ref-card">
-        <img v-if="mediaSrc" :src="mediaSrc" :alt="card.name" class="cover-media" draggable="false" />
+        <img v-if="mediaSrc" :src="mediaSrc" :alt="card.name" referrerpolicy="no-referrer" class="cover-media" draggable="false" />
         <div v-else class="empty-media" @click.stop="fileInput?.click()">
           <ImageIcon :size="22" />
           <span>{{ uploading ? '上传中…' : '点击上传图片' }}</span>
@@ -604,7 +780,6 @@ function onVideoControlsPointerDown(event: PointerEvent) {
       v-else-if="card.type === 'video'"
       class="rh-surface video-gen-surface"
       :style="{ height: (cardHeight || 280) + 'px' }"
-      @pointerdown.stop="emit('drag-start', $event, card)"
     >
       <template v-if="card.status === 'running'">
         <div class="video-placeholder running-state">
@@ -614,7 +789,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
             <div class="run-bar-progress" :style="{ width: estimatedPercent + '%' }" />
           </div>
           <span class="run-sub">已耗时 {{ elapsedText }} · 正在轮询云端成片</span>
-          <button type="button" class="node-stop-btn" @pointerdown.stop @click="canvas.cancelNode(card.id)">停止生成</button>
+          <button type="button" class="node-stop-btn" @click="canvas.cancelNode(card.id)">停止生成</button>
         </div>
       </template>
 
@@ -661,7 +836,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
         </div>
       </template>
 
-      <div v-if="card.error" class="node-err-pill" @pointerdown.stop>
+      <div v-if="card.error" class="node-err-pill no-drag">
         <div class="err-head">
           <span>报错信息</span>
           <div class="err-actions">
@@ -694,8 +869,16 @@ function onVideoControlsPointerDown(event: PointerEvent) {
     </div>
 
     <!-- 3. Compact Generic Card (Image Gen / Prompt / Legacy nodes) -->
-    <div v-else class="rh-surface generic-surface" @pointerdown.stop="emit('drag-start', $event, card)">
-      <div v-if="card.status === 'running'" class="generic-running-overlay" @pointerdown.stop>
+    <div v-else class="rh-surface generic-surface">
+      <div class="generic-drag-bar" title="按住此处拖拽移动节点">
+        <span class="generic-drag-left">
+          <GripHorizontal :size="13" class="drag-grip-icon" />
+          <Sparkles :size="11" class="drag-spark-icon" />
+          <span class="drag-type-label">{{ def.title }}</span>
+        </span>
+        <span class="drag-hint">按住拖拽</span>
+      </div>
+      <div v-if="card.status === 'running'" class="generic-running-overlay">
         <Loader2 :size="24" class="spin lime" />
         <strong class="run-title">{{ card.type === 'image' ? 'AI 生图生成中…' : '节点运行中…' }} {{ estimatedPercent }}%</strong>
         <div class="run-bar-track">
@@ -704,23 +887,42 @@ function onVideoControlsPointerDown(event: PointerEvent) {
         <span class="run-sub">已耗时 {{ elapsedText }}</span>
         <button type="button" class="node-stop-btn" @click="canvas.cancelNode(card.id)">停止生成</button>
       </div>
-      <div v-if="activeResult && (activeResult.url || activeResult.dataUrl)" class="generic-preview">
-        <video
-          v-if="activeResult.kind === 'video' && activeResult.url && /\.(mp4|mov|webm|mkv)(\?|$)/i.test(activeResult.url)"
-          :src="activeResult.url"
-          controls
-          autoplay
-          loop
-          muted
-          playsinline
-          draggable="false"
-          class="cover-media"
-          @pointerdown.stop
-        />
-        <img v-else :src="activeResult.url || activeResult.dataUrl" :alt="card.name" class="cover-media" draggable="false" />
+      <div
+        v-if="(activeResult && (activeResult.url || activeResult.dataUrl)) || card.type === 'image'"
+        class="generic-preview"
+        :style="card.type === 'image' ? { height: imagePreviewHeight + 'px' } : undefined"
+      >
+        <template v-if="activeResult && (activeResult.url || activeResult.dataUrl)">
+          <video
+            v-if="activeResult.kind === 'video' && activeResult.url && /\.(mp4|mov|webm|mkv)(\?|$)/i.test(activeResult.url)"
+            :src="activeResult.url"
+            controls
+            autoplay
+            loop
+            muted
+            playsinline
+            draggable="false"
+            class="cover-media"
+          />
+          <img
+            v-else
+            :src="activeResult.url || activeResult.dataUrl"
+            :alt="card.name"
+            referrerpolicy="no-referrer"
+            class="cover-media"
+            draggable="false"
+          />
+        </template>
+        <div v-else class="img-preview-empty">
+          <ImageIcon :size="22" />
+          <span>生图预览区 · 运行后显示成品</span>
+        </div>
+        <div v-if="card.type === 'image'" class="gen-badge">
+          {{ card.aspect || '16:9' }}{{ effectiveImageResolution ? ` · ${effectiveImageResolution}` : '' }}
+        </div>
       </div>
       <div class="generic-body">
-        <div v-if="def.models && def.models.length" class="generic-controls-wrap" @pointerdown.stop>
+        <div v-if="def.models && def.models.length" class="generic-controls-wrap">
           <div v-if="card.type === 'image'" class="generic-controls">
             <select
               :value="selectedImageChannel"
@@ -797,10 +999,9 @@ function onVideoControlsPointerDown(event: PointerEvent) {
                 ? '输入生图指令（可连入参考图生成人物三视图、场景或资产库素材）…'
                 : '输入提示词…'
           "
-          @pointerdown.stop
           @change="canvas.scheduleSave()"
         />
-        <div v-if="card.error" class="generic-err" @pointerdown.stop>
+        <div v-if="card.error" class="generic-err no-drag">
           <div class="err-head">
             <span>报错信息</span>
             <div class="err-actions">
@@ -832,21 +1033,29 @@ function onVideoControlsPointerDown(event: PointerEvent) {
         </div>
         <div class="generic-foot">
           <span class="chip-tag">
-            <Sparkles :size="11" /> {{ def.title }}
-            <em v-if="imagePriceHint" class="img-price-pill">{{ imagePriceHint }}</em>
+            <em v-if="canvas.canvasRunMode === 'mcp'" class="img-price-pill">RH MCP</em>
+            <em v-else-if="imagePriceHint" class="img-price-pill">{{ imagePriceHint }}</em>
+            <template v-else>{{ def.title }}</template>
           </span>
           <button
             type="button"
             class="mini-run-btn"
-            :disabled="card.status === 'running'"
-            @pointerdown.stop
+            :disabled="card.status === 'running' || canvas.running"
             @click="canvas.runSingleNode(card.id)"
           >
-            {{ card.status === 'running' ? '运行中…' : '运行' }}
+            {{ card.status === 'running' ? '运行中…' : canvas.canvasRunMode === 'mcp' ? 'MCP 运行' : '运行' }}
           </button>
         </div>
       </div>
     </div>
+
+    <!-- Corner Resize Handle (all node types) -->
+    <div
+      class="rh-resize-handle no-drag"
+      :class="{ active: resizing }"
+      title="拖拽右下角缩放节点框大小"
+      @pointerdown="onResizePointerDown"
+    />
   </article>
 </template>
 
@@ -858,9 +1067,10 @@ function onVideoControlsPointerDown(event: PointerEvent) {
 
 .rh-label-row {
   position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  padding: 3px 4px 7px 4px;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -876,26 +1086,52 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: color 0.14s ease;
+}
+
+.rh-label-row:hover .rh-label-icon {
+  color: var(--accent-light);
+}
+
+.rh-label-text {
+  flex: 1;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 1px 5px;
+  border-radius: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.rh-label-row:hover .rh-label-text {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.rh-label-row:active .rh-label-text {
+  cursor: grabbing;
 }
 
 .rh-label-input {
   flex: 1;
   min-width: 0;
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--accent-border);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 500;
   outline: none;
-  padding: 1px 4px;
+  padding: 1px 5px;
   border-radius: 5px;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.rh-label-input:focus {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  cursor: text;
+  user-select: text;
 }
 
 .rh-quick-actions {
@@ -1265,7 +1501,9 @@ function onVideoControlsPointerDown(event: PointerEvent) {
 }
 
 .err-text {
-  line-height: 1.4;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   word-break: break-word;
   user-select: text;
   cursor: text;
@@ -1275,6 +1513,127 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   position: relative;
   width: 100%;
   box-sizing: border-box;
+  cursor: grab;
+}
+
+.generic-surface:active {
+  cursor: grabbing;
+}
+
+.img-preview-empty {
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  background: radial-gradient(circle at 30% 20%, rgba(168, 85, 247, 0.14), transparent 65%), #121318;
+}
+
+.rh-resize-handle {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  z-index: 16;
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.rh-resize-handle::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(192, 132, 252, 0.9);
+  border-bottom: 2px solid rgba(192, 132, 252, 0.9);
+  border-radius: 0 0 2px 0;
+}
+
+.rh-node-wrap:hover .rh-resize-handle,
+.rh-node-wrap.selected .rh-resize-handle,
+.rh-resize-handle.active {
+  opacity: 1;
+}
+
+.generic-drag-bar {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(168, 85, 247, 0.07);
+  border-bottom: 1px solid var(--line);
+  cursor: grab;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.generic-drag-bar:hover {
+  background: rgba(168, 85, 247, 0.14);
+}
+
+.rh-node-wrap.selected .generic-drag-bar {
+  background: rgba(168, 85, 247, 0.13);
+}
+
+.generic-drag-bar:active {
+  cursor: grabbing;
+}
+
+.generic-drag-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.drag-grip-icon {
+  color: var(--muted);
+  flex-shrink: 0;
+  opacity: 0.85;
+  transition: color 0.14s ease;
+}
+
+.generic-drag-bar:hover .drag-grip-icon,
+.rh-node-wrap.selected .drag-grip-icon {
+  color: var(--accent-light);
+}
+
+.drag-spark-icon {
+  color: var(--accent-light);
+  flex-shrink: 0;
+}
+
+.drag-type-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drag-hint {
+  font-size: 10px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.14s ease;
+  white-space: nowrap;
+}
+
+.rh-node-wrap:hover .drag-hint,
+.generic-drag-bar:hover .drag-hint {
+  opacity: 0.78;
 }
 
 .generic-running-overlay {
@@ -1319,6 +1678,8 @@ function onVideoControlsPointerDown(event: PointerEvent) {
 }
 
 .generic-preview {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   height: 168px;
   background: var(--bg-primary);
@@ -1358,6 +1719,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   resize: vertical;
   outline: none;
   user-select: text;
+  cursor: text;
 }
 
 .generic-foot {
@@ -1402,6 +1764,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   outline: none;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: pointer;
 }
 
 .generic-select.res {
@@ -1456,8 +1819,7 @@ function onVideoControlsPointerDown(event: PointerEvent) {
 
 .img-price-pill {
   font-style: normal;
-  margin-left: 4px;
-  padding: 1px 5px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent-light);
@@ -1567,5 +1929,29 @@ function onVideoControlsPointerDown(event: PointerEvent) {
   to {
     transform: rotate(360deg);
   }
+}
+
+.media-surface.drag-over-replace {
+  outline: 2px dashed #22d3ee !important;
+  outline-offset: -2px;
+  box-shadow: 0 0 22px rgba(34, 211, 238, 0.45);
+}
+
+.source-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(11, 10, 20, 0.78);
+  backdrop-filter: blur(4px);
+  color: #e0f2fe;
+  font-size: 12.5px;
+  font-weight: 600;
+  pointer-events: none;
+  border-radius: inherit;
 }
 </style>

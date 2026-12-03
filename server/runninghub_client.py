@@ -33,6 +33,8 @@ H3_I2V_PATH = "/openapi/v2/minimax/hailuo-h3/image-to-video"
 H3_MULTIMODAL_PATH = "/openapi/v2/minimax/hailuo-h3/multimodal-to-video"
 WAN3_T2V_PATH = "/openapi/v2/alibaba/wan-3.0/text-to-video"
 WAN3_I2V_PATH = "/openapi/v2/alibaba/wan-3.0/image-to-video"
+WAN3_R2V_PATH = "/openapi/v2/alibaba/wan-3.0/reference-to-video"
+WAN3_PRIME_R2V_PATH = "/openapi/v2/alibaba/wan-3.0-prime/reference-to-video"
 MAGI2_T2V_PATH = "/openapi/v2/sand-ai/magi-2/text-to-video"
 MAGI2_I2V_PATH = "/openapi/v2/sand-ai/magi-2/image-to-video"
 MAGI2_R2V_PATH = "/openapi/v2/sand-ai/magi-2/reference-to-video"
@@ -261,7 +263,15 @@ def is_runninghub_model(model: str) -> bool:
     raw = str(model or "").strip().lower()
     if raw.startswith(("rh:", "runninghub:")):
         return True
-    return raw in {"wan-3.0", "hailuo-h3", "seedance-2.0-mini", "magi-2", "magi2"}
+    return raw in {
+        "wan-3.0",
+        "wan-3.0-r2v",
+        "wan-3.0-prime",
+        "hailuo-h3",
+        "seedance-2.0-mini",
+        "magi-2",
+        "magi2",
+    }
 
 
 def resolve_rh_image_spec(model: str) -> tuple[str, str, dict[str, Any]]:
@@ -275,6 +285,10 @@ def resolve_rh_image_spec(model: str) -> tuple[str, str, dict[str, Any]]:
         return "v2", norm, RH_IMAGE_V2_SPECS[norm]
     if norm in RH_IMAGE_WORKFLOW_SPECS:
         return "workflow", norm, RH_IMAGE_WORKFLOW_SPECS[norm]
+    if "2.6" in norm or "2-6" in norm or "g-2.6" in norm:
+        if "flare" in norm:
+            return "workflow", "gpt-image-2.5-flare", RH_IMAGE_WORKFLOW_SPECS["gpt-image-2.5-flare"]
+        return "workflow", "gpt-image-2.5-sunburst", RH_IMAGE_WORKFLOW_SPECS["gpt-image-2.5-sunburst"]
     if "sunburst" in norm:
         return "workflow", "gpt-image-2.5-sunburst", RH_IMAGE_WORKFLOW_SPECS["gpt-image-2.5-sunburst"]
     if "flare" in norm or "gpt-image-2.5" in norm or "gpt-image-2-5" in norm:
@@ -571,6 +585,7 @@ class RunningHubVideoClient:
         m_low = (model or "").lower()
         is_magi2 = "magi-2" in m_low or "magi2" in m_low
         is_wan3 = (not is_magi2) and ("wan-3" in m_low or "wan3" in m_low)
+        is_wan3_prime = is_wan3 and ("prime" in m_low)
         is_h3 = (not is_magi2) and ("h3" in m_low or "hailuo" in m_low)
         sd_spec = None if (is_magi2 or is_wan3 or is_h3) else resolve_seedance_spec(model)
 
@@ -582,7 +597,7 @@ class RunningHubVideoClient:
         if sd_spec is not None and res_clean not in sd_spec["resolutions"]:
             res_clean = "720p"
 
-        max_dur = 30 if is_magi2 else (sd_spec["max_duration"] if sd_spec is not None else 15)
+        max_dur = 30 if (is_magi2 or is_wan3) else (sd_spec["max_duration"] if sd_spec is not None else 15)
         dur_int = max(4, min(max_dur, int(duration or 5)))
         dur_str = str(dur_int)
         ratio = "adaptive" if aspect in ("", "自适应", "adaptive") else (aspect if aspect in VALID_RATIOS else "adaptive")
@@ -591,10 +606,10 @@ class RunningHubVideoClient:
         max_imgs = (
             (1 if mode == "firstFrame" else 2)
             if is_i2v_mode
-            else (10 if is_magi2 else (sd_spec["max_images"] if sd_spec is not None else 9))
+            else (10 if (is_magi2 or is_wan3) else (sd_spec["max_images"] if sd_spec is not None else 9))
         )
-        max_vids = 0 if is_i2v_mode else (5 if is_magi2 else (sd_spec["max_videos"] if sd_spec is not None else 3))
-        max_auds = 0 if is_i2v_mode else (5 if is_magi2 else (sd_spec["max_audios"] if sd_spec is not None else 3))
+        max_vids = 0 if is_i2v_mode else (5 if (is_magi2 or is_wan3) else (sd_spec["max_videos"] if sd_spec is not None else 3))
+        max_auds = 0 if is_i2v_mode else (5 if (is_magi2 or is_wan3) else (sd_spec["max_audios"] if sd_spec is not None else 3))
 
         img_urls: list[str] = []
         vid_urls: list[str] = []
@@ -676,7 +691,16 @@ class RunningHubVideoClient:
                     pass
         elif is_wan3:
             wan_res = res_clean.upper()  # 480P / 720P / 1080P
-            if mode == "t2v" or not img_urls:
+            has_any_ref = bool(img_urls or vid_urls or aud_urls)
+            use_r2v = has_any_ref and (
+                mode == "omni"
+                or is_wan3_prime
+                or "r2v" in m_low
+                or bool(vid_urls)
+                or bool(aud_urls)
+                or len(img_urls) > 2
+            )
+            if mode == "t2v" or not has_any_ref:
                 api_url = f"{self.base_url}{WAN3_T2V_PATH}"
                 body: dict[str, Any] = {
                     "prompt": prompt.strip() or "生成一段高质量电影感视频",
@@ -687,6 +711,24 @@ class RunningHubVideoClient:
                     "promptExtend": True,
                     "watermark": False,
                 }
+            elif use_r2v:
+                r2v_path = WAN3_PRIME_R2V_PATH if is_wan3_prime else WAN3_R2V_PATH
+                api_url = f"{self.base_url}{r2v_path}"
+                body = {
+                    "prompt": prompt.strip() or "结合参考素材生成一段高质量电影感视频",
+                    "resolution": wan_res,
+                    "aspectRatio": ratio,
+                    "duration": dur_str,
+                    "audio": bool(generate_audio),
+                    "promptExtend": True,
+                    "watermark": False,
+                }
+                if img_urls:
+                    body["imageUrls"] = img_urls
+                if vid_urls:
+                    body["videoUrls"] = vid_urls
+                if aud_urls:
+                    body["audioUrls"] = aud_urls
             else:
                 api_url = f"{self.base_url}{WAN3_I2V_PATH}"
                 body = {
@@ -700,6 +742,13 @@ class RunningHubVideoClient:
                 }
                 if mode == "firstLastFrame" and len(img_urls) >= 2:
                     body["lastFrameUrl"] = img_urls[1]
+            if seed is not None:
+                try:
+                    seed_int = int(seed)
+                    if 0 <= seed_int <= 2147483647:
+                        body["seed"] = seed_int
+                except (TypeError, ValueError):
+                    pass
         elif is_h3:
             h3_res = "2K" if res_clean == "1080p" else "768p"
             if mode == "t2v" or (not img_urls and not vid_urls):
@@ -897,7 +946,7 @@ class RunningHubVideoClient:
                 "sand-ai/magi-2 (RunningHub)"
                 if is_magi2
                 else (
-                    "alibaba/wan-3.0 (RunningHub)"
+                    ("alibaba/wan-3.0-prime (RunningHub)" if is_wan3_prime else "alibaba/wan-3.0 (RunningHub)")
                     if is_wan3
                     else (
                         "minimax/hailuo-h3 (RunningHub)"
@@ -1074,11 +1123,19 @@ class RunningHubVideoClient:
         if use_i2i:
             body["imageUrls"] = img_urls
 
-        dims = _seedream_ratio_dimensions(aspect, norm_res, spec.get("area_bounds") or (921600, 4194304))
-        if dims is not None:
-            body["width"], body["height"] = dims
-        else:
+        if spec.get("sizing_mode") == "aspect_resolution":
+            ratio = str(aspect or "").strip()
+            if ratio not in RH_IMAGE_VALID_RATIOS:
+                ratio = "16:9"
+            body["aspectRatio"] = ratio
             body["resolution"] = norm_res
+            dims = None
+        else:
+            dims = _seedream_ratio_dimensions(aspect, norm_res, spec.get("area_bounds") or (921600, 4194304))
+            if dims is not None:
+                body["width"], body["height"] = dims
+            else:
+                body["resolution"] = norm_res
 
         max_upstream_attempts = 3
         deadline = time.monotonic() + timeout_seconds
@@ -1424,6 +1481,9 @@ class RunningHubVideoClient:
             raise ValueError("请先在右上角「设置」中填写 RunningHub API Key")
         kind, _canonical, spec = resolve_rh_image_spec(model)
         refs = list(ref_assets or [])
+        if kind == "workflow" and len([a for a in refs if str(a.get("kind") or "image") == "image"]) > int(spec.get("max_images") or 3):
+            # Auto-upgrade to Seedream 5.5 OpenAPI v2 when >3 reference images are connected
+            kind, spec = "v2", RH_IMAGE_V2_SPECS["seedream-5.5"]
         if kind == "workflow":
             return self._generate_image_workflow(
                 spec=spec,
