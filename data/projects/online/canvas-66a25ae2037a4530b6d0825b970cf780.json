@@ -1,0 +1,335 @@
+{
+  "schema_version": 1,
+  "id": "canvas-66a25ae2037a4530b6d0825b970cf780",
+  "name": "模版24趣味舞蹈",
+  "stage": "online",
+  "created_at": "2026-12-03T07:33:57.385144+00:00",
+  "updated_at": "2026-12-02T07:05:58.643000+00:00",
+  "node_count": 7,
+  "snapshot": {
+    "format": "rh-canvas",
+    "version": 1,
+    "exportedAt": "2026-12-03T07:58:02.748406+00:00",
+    "schemaVersion": 1,
+    "canvas": {
+      "cards": [
+        {
+          "id": "rh-depth_1796091961554_9p9iina",
+          "type": "video",
+          "name": "深度捕捉",
+          "x": 704,
+          "y": 552,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "",
+          "model": "rh:wan-3.0-r2v",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "video",
+              "from": "rh-node_1796091832814_onwzkwx",
+              "label": "334555.mp4"
+            }
+          ],
+          "results": [
+            {
+              "kind": "video",
+              "label": "RH 云端产物 #1",
+              "name": "AnimateDiff_00001_p87-audio_zemds_1796092012.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/default/migrate/50026f395e1f41c0b1ac93349ce81b02/AnimateDiff_00001_p87-audio_zemds_1796092012.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "depth_1796091961554_9p9iina",
+            "model_code": "rhart-video-video-depth-converter",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/default/migrate/50026f395e1f41c0b1ac93349ce81b02/AnimateDiff_00001_p87-audio_zemds_1796092012.mp4",
+            "content_hash": "ab8019366f33b754"
+          }
+        },
+        {
+          "id": "rh-node_1796091810480_3qi44gy",
+          "type": "source",
+          "name": "输入原头像",
+          "mediaKind": "image",
+          "x": 80,
+          "y": 110,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "输入原头像",
+              "name": "553eb757d39f43849135e3611d805ba6.jpg",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/553eb757d39f43849135e3611d805ba6.jpg"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796091810480_3qi44gy",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/553eb757d39f43849135e3611d805ba6.jpg",
+            "content_hash": "8487823e594fa908"
+          }
+        },
+        {
+          "id": "rh-node_1796091829166_jszxt87",
+          "type": "source",
+          "name": "hf_20261127_083012_c65db306-6811-44d0-8e08-f963eed6514e",
+          "mediaKind": "image",
+          "x": 594,
+          "y": 80,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "hf_20261127_083012_c65db306-6811-44d0-8e08-f963eed6514e",
+              "name": "c5c0288d3de64b8b95792fa0f1730038.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/c5c0288d3de64b8b95792fa0f1730038.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796091829166_jszxt87",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/c5c0288d3de64b8b95792fa0f1730038.png",
+            "content_hash": "8c191caefd84595c"
+          }
+        },
+        {
+          "id": "rh-node_1796091832814_onwzkwx",
+          "type": "source",
+          "name": "334555.mp4",
+          "mediaKind": "video",
+          "x": 465,
+          "y": 552,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "video",
+              "label": "334555.mp4",
+              "name": "34428a353bc34431b595e0d519c4a40b.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/34428a353bc34431b595e0d519c4a40b.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796091832814_onwzkwx",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/34428a353bc34431b595e0d519c4a40b.mp4",
+            "content_hash": "92815debb37473be"
+          }
+        },
+        {
+          "id": "rh-node_1796091890216_qqerojw",
+          "type": "image",
+          "name": "图片",
+          "x": 495,
+          "y": 279,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "严格参考我上传的图片中的人物,生成一张横向排列的人物三视图设定图,画面从左到右依次为三个并列的视图:\n\n【左侧|背面全景】人物背面全身镜头,画面从颈部以下开始取景,不出现头部和脸部,完整展示背部的服装版型、肩带/领口后侧、背部剪裁、腰线、下装、鞋子,以及头发垂落在肩背上的状态和包带等背面可见的配饰细节。人物站姿自然笔直,双臂自然下垂。\n\n【中间|正面全景】人物正面全身镜头,画面从颈部以下开始取景,不出现头部和脸部,完整展示正面的服装款式、面料花纹与质感、项链等配饰、腰线、下装、鞋子。人物站姿自然笔直,双臂自然下垂,与左侧背面视图的比例、站位、高度、地面基线完全一致。\n\n【右侧|正面脸部特写】人物正面脸部与肩颈特写,正对镜头,表情自然平静,完整展示五官、发型、耳饰、妆容、颈部与锁骨。\n\n整体要求:\n1. 人物一致性:三个视图必须是同一个人,严格保持参考图中人物的五官、发型发色、妆容、服装、配饰、体型比例完全一致,不得改变人物特征。背面未显示的细节按照参考图的服装设计合理推演,并保持款式统一。\n2. 皮肤:皮肤白皙透亮,通透干净,肤质细腻自然,保留真实皮肤质感,不要塑料磨皮感,不要过度美颜。\n3. 灯光:专业摄影棚柔光布光,光线均匀明亮,正面柔和主光加补光,脸部干净无阴影,无鼻影、无眼窝暗影、无脖颈投影,人物身上无明显硬阴影。\n4. 背景:纯净的浅灰色无缝背景,三个视图背景完全统一,无任何杂物、地面纹理和环境元素。\n5. 构图:三个视图等高对齐、水平并排、间距均匀,全景视图的人物比例一致,画面干净整洁,类似服装设计与角色设定的标准展示板。\n6. 画质:写实摄影风格,电影级画面质感,8K超高清,细节锐利,大景深,色彩自然真实,面料纹理清晰。\n\n不要文字、不要标注、不要水印、不要边框、不要字幕。",
+          "model": "rh:gpt-image-2.6-sunburst",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796091810480_3qi44gy",
+              "label": "输入原头像"
+            }
+          ],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "20289899-cd6a-4c1f-838e-cccacd463d96.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/20289899-cd6a-4c1f-838e-cccacd463d96.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796091890216_qqerojw",
+            "model_code": "image-image-rhart-image-g-2.6-official-token-sunburst-edit",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/20289899-cd6a-4c1f-838e-cccacd463d96.png",
+            "content_hash": "f49a941723df2bb0",
+            "prompt_omitted_by_mcp": true
+          }
+        },
+        {
+          "id": "rh-node_1796092046899_31zde3r",
+          "type": "source",
+          "name": "背景音乐",
+          "mediaKind": "audio",
+          "x": 704,
+          "y": 922,
+          "width": 176,
+          "height": 112,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "audio",
+              "label": "背景音乐",
+              "name": "ea18b8447d664c39831d4dcda04ae757.mp3",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/ea18b8447d664c39831d4dcda04ae757.mp3"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796092046899_31zde3r",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/ea18b8447d664c39831d4dcda04ae757.mp3",
+            "content_hash": "a208e4e18e5912dc"
+          }
+        },
+        {
+          "id": "rh-node_1796093144942_whjxogd",
+          "type": "video",
+          "name": "视频",
+          "x": 1047,
+          "y": 221,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "参考视频@视频1 深度信息及镜头切换节奏，整体的音乐使用@音频1 这一段音乐；\n\n@图片1 （人物三视图）为女孩人物形象，人物特征以@图片1 为唯一标准，不可自行更改，发色/发型/服装颜色为固定值不可修改。\n\n分镜执行（动作/运镜/场景严格参照@视频1 对应时间段，人物形象严格参照 @图片1 ）：\n\n这个视频总长约14秒，全片为单一长镜头（一镜到底），没有任何剪辑切换。\n@视频1 对应画面，@图片1 为人物，@图片2 为这一段场景。\n\n景别控制：全程保持稳定的全身景（Full Shot），完整收纳人物从头顶到脚的全身肢体语言，同时留出充足的左侧建筑立面与上方空间。\n运镜轨迹：采用极其顺滑的手持稳定器/轨道持续后拉跟拍（Dolly Back）。\n前半段（00:00 - 00:06）：机位位于人物左前方约45度角，随她从店门口斜向迈入人行道并沿墙前行而平稳后退，左侧薄荷绿玻璃立面形成强烈的透视引导线。\n\n后半段（00:07 - 00:14）：机位逐渐摆正为正面后拉跟拍，完整带出上方悬垂的“ANITA GELATO”白色灯箱招牌与深邃的街道背景，并在最后时刻迎接人物向镜头前冲的互动动作。\n\n00:00 - 00:01（迈出店门，蓄势起舞）\n动作：她从薄荷绿店铺门口轻快地迈步踏上人行道，起初微屈双膝、身体前倾，紧接着右脚后撤蓄力，身体顺势挺直并微微侧转，迅速进入律动状态。\n\n神态：从低头灿烂甜笑，瞬间切换为昂首望向侧前方、自信俏皮的微笑。\n\n00:01 - 00:02（屈膝律动，陶醉释放）\n动作：双腿大幅度屈膝下蹲做复古爵士律动，双臂顺势抬起（左臂高举、右臂屈肘靠近肩带），身体向右后方微仰。\n\n神态：闭眼/微眯双眼，仰头展露极具感染力的开怀大笑，完全沉浸在音乐节奏中。\n\n00:02 - 00:04（大步交叉，潇洒前行）\n动作：借势起身沿橱窗大步向前迈进，步伐轻快且带有交叉步与轻微扭胯。\n\n神态：头部微扬、双目微闭，神情陶醉而松弛，像在享受独属于自己的街头舞台。\n\n00:04 - 00:06（轻盈腾跃，俏皮互动）\n动作：在 00:05 处她顺势向上轻跳（左脚离地跃起），同时高举右手向上扬起；00:06 稳稳落地接交叉步继续前行，双臂自然甩开。\n\n神态：跃起瞬间突然面向镜头睁大眼睛、张嘴做出夸张俏皮的“惊喜/对口型”表情，落地后立刻化为灿烂的大笑，打破第四面墙。\n\n00:06 - 00:09（第一组“俯身—绽放”核心舞段）\n00:07 - 00:08（俯身蓄力）：行至人行道金属盲道区域，她突然弯腰俯身，双臂自然下垂至膝盖两侧，低头看着脚下做原地/小碎步踏点。\n\n00:09（抬头绽放）：瞬间挺身站直，双臂大幅度向斜上方完全张开舒展，抬头挺胸面向天空与镜头，展露无比畅快、舒展的微笑。\n\n00:09 - 00:12（第二组“俯身—绽放”重复强化）\n00:10 - 00:11（再次俯身）：随着节拍再次弯腰低头，双手微垂于腿两侧，脚下保持轻快交替碎步向前推进。\n\n00:12（平展双臂）：再次利落起身，双臂向左右两侧水平大张开，姿态大气优雅，面带自信迷人的笑容直视镜头迈步。\n\n00:12 - 00:14（加速冲向镜头，定格互动收尾）\n00:13：她加快步伐向镜头小跑/大步逼近，左手抬起轻挥至脸颊旁，边走边张嘴跟唱，神态生动活泼。\n\n00:14：顺势向前压低重心、微屈前腿（右脚向后轻勾起），左手五指张开用力伸向镜头正前方做出极具表现力的“爵士手/抓取互动”姿势，右手自然向后张开保持平衡，张大嘴露出兴奋欢快的表情，将全片的快乐情绪推向最高潮。\n\n约束：@图片1 中的发色/发型/服装颜色为固定值不可修改；禁止出现与@图片1 不符的第二种人物形象。",
+          "model": "rh:seedance-2.5",
+          "aspect": "16:9",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796091890216_qqerojw",
+              "label": "图片"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1796091829166_jszxt87",
+              "label": "hf_20261127_083012_c65db306-6811-44d0-8e08-f963eed6514e"
+            },
+            {
+              "kind": "video",
+              "from": "rh-depth_1796091961554_9p9iina",
+              "label": "深度捕捉"
+            },
+            {
+              "kind": "audio",
+              "from": "rh-node_1796092046899_31zde3r",
+              "label": "背景音乐"
+            }
+          ],
+          "results": [
+            {
+              "kind": "video",
+              "label": "RH 云端产物 #1",
+              "name": "11454155-5e45-4245-b984-eca6e89f28ed.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/11454155-5e45-4245-b984-eca6e89f28ed.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "node_1796093144942_whjxogd",
+            "model_code": "multimodal-t-video-seedance-2.5-token",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/11454155-5e45-4245-b984-eca6e89f28ed.mp4",
+            "content_hash": "f72cc3f8350902c2",
+            "prompt_omitted_by_mcp": true
+          }
+        }
+      ],
+      "seq": 8,
+      "viewport": {
+        "x": 40,
+        "y": 40,
+        "z": 0.72
+      }
+    }
+  },
+  "cover": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/11454155-5e45-4245-b984-eca6e89f28ed.mp4",
+  "rhtv_binding": {
+    "canvas_id": "2127583583859560450",
+    "canvas_name": "模版24趣味舞蹈",
+    "space": "personal",
+    "remote_view_version": "view_ef51500eb9c50ff98a4b5b2286be6f5a9294b7b1ddb3a440e97969f7633df256",
+    "remote_updated_at": "1796195158643",
+    "local_synced_at": "2026-12-03T07:58:02.748406+00:00",
+    "sync_status": "synced",
+    "node_count": 7,
+    "edge_count": 6,
+    "node_map": {
+      "depth_1796091961554_9p9iina": "rh-depth_1796091961554_9p9iina",
+      "node_1796091810480_3qi44gy": "rh-node_1796091810480_3qi44gy",
+      "node_1796091829166_jszxt87": "rh-node_1796091829166_jszxt87",
+      "node_1796091832814_onwzkwx": "rh-node_1796091832814_onwzkwx",
+      "node_1796091890216_qqerojw": "rh-node_1796091890216_qqerojw",
+      "node_1796092046899_31zde3r": "rh-node_1796092046899_31zde3r",
+      "node_1796093144942_whjxogd": "rh-node_1796093144942_whjxogd"
+    },
+    "remote_order": 3
+  },
+  "app_config": {
+    "enabled": true,
+    "app_id": "app-66a25ae2",
+    "description": "",
+    "inputs": [
+      {
+        "key": "loadimage",
+        "label": "输入原头像",
+        "node_id": "rh-node_1796091810480_3qi44gy",
+        "kind": "image",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "save_video",
+        "label": "视频",
+        "node_id": "rh-node_1796093144942_whjxogd",
+        "kind": "video"
+      }
+    ]
+  }
+}

@@ -3,12 +3,12 @@
   "id": "canvas-6548a19f88954a61bc80f608343ed1e7",
   "name": "LibTV 复刻 · Group 5 精简版",
   "created_at": "2026-11-24T15:03:51.585272+00:00",
-  "updated_at": "2026-11-27T10:37:30.236386+00:00",
-  "node_count": 9,
+  "updated_at": "2026-11-30T01:52:17.743474+00:00",
+  "node_count": 10,
   "snapshot": {
     "format": "rh-canvas",
     "version": 1,
-    "exportedAt": "2026-11-27T10:37:30.232Z",
+    "exportedAt": "2026-11-30T01:52:17.738Z",
     "schemaVersion": 1,
     "canvas": {
       "cards": [
@@ -243,21 +243,50 @@
           ],
           "resolution": "1080p",
           "results": [],
-          "selected": true,
+          "selected": false,
           "status": "idle",
           "stylePreset": "古风奇幻",
           "type": "video",
           "videoMode": "omni",
           "width": 210,
-          "x": 583,
-          "y": 158
+          "x": 563,
+          "y": 30
+        },
+        {
+          "activeResultIndex": 0,
+          "aspect": "1:1",
+          "error": "",
+          "id": "n-11-kwci",
+          "model": "tensor:NANO_BANANA_2",
+          "name": "AI 生图 · 素材",
+          "needsUpdate": false,
+          "prompt": "测试",
+          "refs": [],
+          "resolution": "",
+          "results": [
+            {
+              "dims": "2048x2048",
+              "kind": "image",
+              "label": "NANO_BANANA_2 · Tensor",
+              "name": "tensor-nano_banana_2-db7a9550.jpeg",
+              "path": "C:\\pandy\\github\\美图专用-matrix\\rh-canvas-cli\\data\\outputs\\images\\tensor-nano_banana_2-db7a9550.jpeg",
+              "url": "/api/outputs/images/tensor-nano_banana_2-db7a9550.jpeg"
+            }
+          ],
+          "selected": false,
+          "staleReason": "",
+          "status": "done",
+          "type": "image",
+          "width": 310,
+          "x": 836,
+          "y": 95
         }
       ],
-      "seq": 10,
+      "seq": 11,
       "viewport": {
-        "x": 41.165071959289946,
-        "y": 110.0097636193143,
-        "z": 0.551
+        "x": 52.43612987709639,
+        "y": 294.3135898025276,
+        "z": 0.798
       }
     }
   },
@@ -269,8 +298,8 @@
     "inputs": [
       {
         "key": "loadimage",
-        "label": "人脸参考",
-        "node_id": "g5-3-i-OWR5fBSDLo",
+        "label": "人物三视图",
+        "node_id": "g5-1-i-iresEpGDWq",
         "kind": "image",
         "required": true
       }

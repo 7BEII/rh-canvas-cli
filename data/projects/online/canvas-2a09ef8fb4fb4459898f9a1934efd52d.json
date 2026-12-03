@@ -1,0 +1,643 @@
+{
+  "schema_version": 1,
+  "id": "canvas-2a09ef8fb4fb4459898f9a1934efd52d",
+  "name": "LibTV 复刻 · Group 1 精简版",
+  "stage": "online",
+  "created_at": "2026-12-03T07:34:44.016667+00:00",
+  "updated_at": "2026-11-26T03:07:36.442000+00:00",
+  "node_count": 15,
+  "snapshot": {
+    "format": "rh-canvas",
+    "version": 1,
+    "exportedAt": "2026-12-03T07:58:51.005961+00:00",
+    "schemaVersion": 1,
+    "canvas": {
+      "cards": [
+        {
+          "id": "rh-node_1794320292481_ujebmgn",
+          "type": "image",
+          "name": "人物三视图",
+          "x": 110,
+          "y": 80,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "生成一张人物设定三视图参考图，五宫格排版，灰色纯色背景，专业影楼级人像摄影质感，均匀柔光打光，无阴影杂色。\n\n【人脸参照】使用@图片1  人物的面部特征。\n\n【服装道具参照】使用@@图片2  的完整造型：黑色长直发及腰以下，头顶两侧编发盘起用白色绸带蝴蝶结固定，长发丝垂落身前及肩后；身着白色汉服交领右衽宽袖广袖，腰间系浅色腰带，面料轻薄雪纺丝绸层叠垂坠感；手持浅黄色油纸伞素面无花纹，伞下垂黑色流苏挂饰。\n\n【排版结构】：\n第一格，正面3/4侧视角，人物手持油纸伞立于画面中，直视镜头方向，全身立姿露出裙摆垂坠；\n第二格，侧面视角，身体侧转45度，同样手持油纸伞，展现服装侧面轮廓与头发垂坠层次；\n第三格，背面视角，完全转身背对镜头，展现盘发编织结构与后背长发垂落及白色绸带飘带效果；\n第四格，右上方位置，脸部与持伞手部特写，展示五官妆容细节及手指握伞姿态；\n第五格，右下方位置，头顶发型特写俯拍或侧拍，展示编发盘发与白色蝴蝶结绸带细节。\n\n全部五格保持同一人物、同一服装、同一光线环境，人脸五官比例与@@图片1  一致，服装发型道具与@图片2  一致，禁止出现表情夸张或动作幅度过大，整体风格统一为清冷古典写真质感。",
+          "model": "rh:gpt-image-2.5-sunburst",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295026_3rh32jq",
+              "label": "人脸参考"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295038_pu1e702",
+              "label": "造型参考"
+            }
+          ],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "d5b9cf30-ec73-470c-9d25-0996506599d4.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/d5b9cf30-ec73-470c-9d25-0996506599d4.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320292481_ujebmgn",
+            "model_code": "image-image-rhart-image-g-2.5-official-token-sunburst-edit",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/d5b9cf30-ec73-470c-9d25-0996506599d4.png",
+            "content_hash": "38b32f56cf04e303"
+          }
+        },
+        {
+          "id": "rh-node_1794320293723_ytdn6lz",
+          "type": "video",
+          "name": "Seedance 2.5 · 成片",
+          "x": 1356,
+          "y": 585,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "@音频1 生成一段古风奇幻风格的角色展示视频。核心主体是身着白衣、手持油纸伞的女孩，主要事件是她从湖畔平台出发，经历水面腾跃、河谷飞行、空中旋转等动作，最终回到平台并凝视镜头。故事发生在山水湖泊、河谷森林与瀑布环绕的自然仙境环境中。\n\n@视频1用于整体动作轨迹、运镜速度和镜头切换节奏，不采用其人物外观和场景；「人物三视图」节点输出的五宫格人物参考图用于女孩的面部五官、发型发色、服装款式与配色、以及手中的油纸伞样式，只采用这些视觉特征，不采用图中背景，全片该人物形象唯一，发色/服装颜色/伞样式严格锁定不可修改；@图片1用于起始场景的木质栏边与湖面构图；@图片2用于第二段的水面与水环构图；@图片3用于第三段河谷森林的大远景构图；@图片4用于第四段绿树间的横移构图；@图片5用于第五段湖心苔藓石的落脚点构图；@图片6用于第六段多层瀑布背景的构图；@图片7用于第七段瀑布虚化背景的构图；@图片8用于第八段湖畔平台的构图。\n\n以@图片1至@图片8的顺序作为关键帧，@图片1作为首帧定义起始状态，@图片2至@图片7依次定义中间各阶段状态，@图片8作为尾帧定义结束状态。\n\n0-2.4秒：@图片1定义的起始画面，女孩背对镜头立于木质栏边，面朝蓝绿湖泊与远山森林，粉花瓣缓缓飘落，她由侧背转为侧脸朝前微微转身，白色发带与衣摆随动作轻动，镜头平视固定机位捕捉背影到侧脸的转换，环境声有微风拂过树林与远处隐约水声，结束时女孩完成转身动作，侧脸朝向镜头前方。\n\n2.4-4.0秒：从@图片1自然过渡到@图片2，镜头切换为极低角度仰拍贴近水面，女孩足尖轻点水面激起清晰水环，广袖随之扬起，一手执伞，身体舒展腾空而起，运镜跟随上升，光影在水面形成闪烁反射，音效有水花溅起的清脆声，结束时女孩身体已离开水面，处于腾空状态。\n\n4.0-5.6秒：从@图片2自然过渡到@图片3，镜头拉升至高空俯瞰大远景跟拍，蓝绿河谷与森林背景层次分明，女孩化作一道白色身影沿河谷快速飞行，运镜保持高速向前推进展现空间辽阔感，风声渐强，结束时女孩身影在河谷中继续前行。\n\n5.6-6.8秒：从@图片3自然过渡到@图片4，镜头切换为中景水平侧跟，女孩持伞在茂密绿树间横移飞掠，前景有绿叶快速掠过增加速度感，运镜平稳横向移动匹配飞行速度，树叶摩擦声清晰，结束时女孩飞出树丛视野边缘。\n\n6.8-8.0秒：从@图片4自然过渡到@图片5，镜头切换为中景固定低角度轻微环绕，女孩落足于湖心苔藓石上，单脚旋身双臂展开，裙摆与广袖剧烈甩动，手中伞随之转动，激起周围水面涟漪，运镜缓慢环绕展示动态平衡，结束时女孩旋身定格，姿态优美。\n\n8.0-9.5秒：从@图片5自然过渡到@图片6，镜头切换为中远景正面，背景为多层壮观瀑布，水雾在前景虚化朦胧，女孩展袖凌空悬浮，身体微侧，光影透过水雾产生柔和漫射，环境声加入瀑布轰鸣声，结束时女孩保持悬浮姿态。\n\n9.5-10.5秒：从@图片6自然过渡到@图片7，镜头推近为大特写握伞手部，手指灵活转动伞柄，伞上黑色流苏随之晃动，背景为模糊瀑布，运镜聚焦手部细节，音效有衣物摩擦与流苏摆动声，结束时手部动作停止。\n\n10.5-15.0秒：从@图片7自然过渡到@图片8，镜头拉远并缓推变焦转正回到湖畔平台，女孩展袖移步，将伞转至肩侧，人物侧转后停住并转头正视镜头，肩头落下几片花瓣，运镜柔和推进至面部特写，音乐推向高潮后舒缓收尾，开始时女孩在平台行走，结束时面部特写静止，眼神直视前方。\n\n全片统一：同一角色在所有关键帧中保持同一身份、外貌、服装和道具归属，发色/服装颜色/伞样式严格一致，人物形象唯一无分裂；场景空间布局、时间天气、环境色、光源方向和环境声在同一场景内保持连续，场景切换有明确过渡；各素材只在声明职责内被调用，不串用、不误带背景或无关元素；全片画风、色调、光影逻辑和画质一致；镜头运动平稳，过渡自然，无突然反向或硬切；全片环境声、音乐、台词或音效基调和谐；无跳帧、无变形、无穿模、无主体分裂、无多余肢体、无风格割裂。",
+          "model": "seedance-2.0-mini",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1794320292481_ujebmgn",
+              "label": "人物三视图"
+            },
+            {
+              "kind": "video",
+              "from": "rh-node_1794320295042_9oxex8k",
+              "label": "深度动作参考"
+            },
+            {
+              "kind": "audio",
+              "from": "rh-node_1794320295042_edggiip",
+              "label": "背景音乐"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295053_ufic1o5",
+              "label": "场景1"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295065_yym1m0m",
+              "label": "场景2"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295073_ilcah5s",
+              "label": "场景3"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295084_uyhwqq0",
+              "label": "场景4"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295092_orpi690",
+              "label": "场景5"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295103_2wtqj7g",
+              "label": "场景6"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295110_ts1w2gg",
+              "label": "场景7"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295125_7snuz0x",
+              "label": "场景8"
+            }
+          ],
+          "results": [],
+          "activeResultIndex": 0,
+          "status": "idle",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "node_1794320293723_ytdn6lz",
+            "model_code": "multimodal-t-video-sparkvideo-2.0-Mini",
+            "remote_status": "idle",
+            "remote_media_url": "",
+            "content_hash": "a4529e9ea3e39ac5",
+            "prompt_omitted_by_mcp": true
+          }
+        },
+        {
+          "id": "rh-node_1794320295026_3rh32jq",
+          "type": "source",
+          "name": "人脸参考",
+          "mediaKind": "image",
+          "x": 80,
+          "y": 233,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "人脸参考",
+              "name": "ccab4322a1594306b8c177ba5ef446bf.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/ccab4322a1594306b8c177ba5ef446bf.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295026_3rh32jq",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/ccab4322a1594306b8c177ba5ef446bf.png",
+            "content_hash": "a3ecfa026fb55620"
+          }
+        },
+        {
+          "id": "rh-node_1794320295038_pu1e702",
+          "type": "source",
+          "name": "造型参考",
+          "mediaKind": "image",
+          "x": 350,
+          "y": 233,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "造型参考",
+              "name": "80dd5c8b13124d7ca251ae51c15fffae.jpg",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/80dd5c8b13124d7ca251ae51c15fffae.jpg"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295038_pu1e702",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/80dd5c8b13124d7ca251ae51c15fffae.jpg",
+            "content_hash": "9a7d9803605daaf9"
+          }
+        },
+        {
+          "id": "rh-node_1794320295042_9oxex8k",
+          "type": "source",
+          "name": "深度动作参考",
+          "mediaKind": "video",
+          "x": 621,
+          "y": 233,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "video",
+              "label": "深度动作参考",
+              "name": "af282f70d937405f897ff35bc6b408b9.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/af282f70d937405f897ff35bc6b408b9.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295042_9oxex8k",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/af282f70d937405f897ff35bc6b408b9.mp4",
+            "content_hash": "dd149d84138e877b"
+          }
+        },
+        {
+          "id": "rh-node_1794320295042_edggiip",
+          "type": "source",
+          "name": "背景音乐",
+          "mediaKind": "audio",
+          "x": 891,
+          "y": 233,
+          "width": 176,
+          "height": 112,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "audio",
+              "label": "背景音乐",
+              "name": "d51a5a24b40b41729962f1215a92502e.mp3",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/d51a5a24b40b41729962f1215a92502e.mp3"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295042_edggiip",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/d51a5a24b40b41729962f1215a92502e.mp3",
+            "content_hash": "eb1f0d683fa2be49"
+          }
+        },
+        {
+          "id": "rh-node_1794320295053_ufic1o5",
+          "type": "source",
+          "name": "场景1",
+          "mediaKind": "image",
+          "x": 80,
+          "y": 585,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景1",
+              "name": "39c17914df814de6980b9db54d0bbe1d.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/39c17914df814de6980b9db54d0bbe1d.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295053_ufic1o5",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/39c17914df814de6980b9db54d0bbe1d.png",
+            "content_hash": "2389add4836845f3"
+          }
+        },
+        {
+          "id": "rh-node_1794320295065_yym1m0m",
+          "type": "source",
+          "name": "场景2",
+          "mediaKind": "image",
+          "x": 350,
+          "y": 585,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景2",
+              "name": "4897fe2477e8467b8796ac40f4e19d30.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/4897fe2477e8467b8796ac40f4e19d30.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295065_yym1m0m",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/4897fe2477e8467b8796ac40f4e19d30.png",
+            "content_hash": "ef1d5e797ee475c1"
+          }
+        },
+        {
+          "id": "rh-node_1794320295073_ilcah5s",
+          "type": "source",
+          "name": "场景3",
+          "mediaKind": "image",
+          "x": 621,
+          "y": 585,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景3",
+              "name": "150e92d8bd16445eb65ec4c62c33ef29.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/150e92d8bd16445eb65ec4c62c33ef29.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295073_ilcah5s",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/150e92d8bd16445eb65ec4c62c33ef29.png",
+            "content_hash": "3cadc91284f1c6cf"
+          }
+        },
+        {
+          "id": "rh-node_1794320295084_uyhwqq0",
+          "type": "source",
+          "name": "场景4",
+          "mediaKind": "image",
+          "x": 891,
+          "y": 585,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景4",
+              "name": "0cea4decb0114152ab9f8b1e72e31ad7.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/0cea4decb0114152ab9f8b1e72e31ad7.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295084_uyhwqq0",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/0cea4decb0114152ab9f8b1e72e31ad7.png",
+            "content_hash": "2bc18503108c2630"
+          }
+        },
+        {
+          "id": "rh-node_1794320295092_orpi690",
+          "type": "source",
+          "name": "场景5",
+          "mediaKind": "image",
+          "x": 80,
+          "y": 1049,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景5",
+              "name": "f29e53d9b225421d98730fb96c49dce1.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/f29e53d9b225421d98730fb96c49dce1.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295092_orpi690",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/f29e53d9b225421d98730fb96c49dce1.png",
+            "content_hash": "ddb8a83c53d5d566"
+          }
+        },
+        {
+          "id": "rh-node_1794320295103_2wtqj7g",
+          "type": "source",
+          "name": "场景6",
+          "mediaKind": "image",
+          "x": 350,
+          "y": 1049,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景6",
+              "name": "14d1d88016794f0a8fde778f5e99cb32.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/14d1d88016794f0a8fde778f5e99cb32.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295103_2wtqj7g",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/14d1d88016794f0a8fde778f5e99cb32.png",
+            "content_hash": "39a15c4cbbe0468e"
+          }
+        },
+        {
+          "id": "rh-node_1794320295110_ts1w2gg",
+          "type": "source",
+          "name": "场景7",
+          "mediaKind": "image",
+          "x": 621,
+          "y": 1049,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景7",
+              "name": "a1cb8fda8ab74666b8406d889398a005.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/a1cb8fda8ab74666b8406d889398a005.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295110_ts1w2gg",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/a1cb8fda8ab74666b8406d889398a005.png",
+            "content_hash": "e9131c1ddc1755f5"
+          }
+        },
+        {
+          "id": "rh-node_1794320295125_7snuz0x",
+          "type": "source",
+          "name": "场景8",
+          "mediaKind": "image",
+          "x": 891,
+          "y": 1049,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景8",
+              "name": "a72aa7594971408a8cffecab23b164fc.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/a72aa7594971408a8cffecab23b164fc.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794320295125_7snuz0x",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/a72aa7594971408a8cffecab23b164fc.png",
+            "content_hash": "fc8c46ac6cb473f7"
+          }
+        },
+        {
+          "id": "rh-node_6752828c9f76a23b63abfca3",
+          "type": "video",
+          "name": "H3-画布素材测试",
+          "x": 1356,
+          "y": 990,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "按场景1到场景8的顺序依次呈现，人物动作参考深度动作参考视频，配合背景音乐节奏，清冷古典汉服写真风格，镜头平稳缓慢推移，画面柔光干净",
+          "model": "hailuo-h3",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295053_ufic1o5",
+              "label": "场景1"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295065_yym1m0m",
+              "label": "场景2"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295073_ilcah5s",
+              "label": "场景3"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295084_uyhwqq0",
+              "label": "场景4"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295092_orpi690",
+              "label": "场景5"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295103_2wtqj7g",
+              "label": "场景6"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295110_ts1w2gg",
+              "label": "场景7"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794320295125_7snuz0x",
+              "label": "场景8"
+            }
+          ],
+          "results": [],
+          "activeResultIndex": 0,
+          "status": "idle",
+          "error": "",
+          "duration": 5,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "node_6752828c9f76a23b63abfca3",
+            "model_code": "multimodal-video-minimax-hailuo-h3",
+            "remote_status": "idle",
+            "remote_media_url": "",
+            "content_hash": "c74ec224266d5eea"
+          }
+        }
+      ],
+      "seq": 16,
+      "viewport": {
+        "x": 40,
+        "y": 40,
+        "z": 0.72
+      }
+    }
+  },
+  "cover": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/d5b9cf30-ec73-470c-9d25-0996506599d4.png",
+  "rhtv_binding": {
+    "canvas_id": "2122262894323212290",
+    "canvas_name": "LibTV 复刻 · Group 1 精简版",
+    "space": "personal",
+    "remote_view_version": "view_88dfb26d401c1acfbb94a6145bd7422b9f34d2495d423b9eb00594a98b911057",
+    "remote_updated_at": "1795662456442",
+    "local_synced_at": "2026-12-03T07:58:51.005961+00:00",
+    "sync_status": "synced",
+    "node_count": 15,
+    "edge_count": 21,
+    "node_map": {
+      "node_1794320292481_ujebmgn": "rh-node_1794320292481_ujebmgn",
+      "node_1794320293723_ytdn6lz": "rh-node_1794320293723_ytdn6lz",
+      "node_1794320295026_3rh32jq": "rh-node_1794320295026_3rh32jq",
+      "node_1794320295038_pu1e702": "rh-node_1794320295038_pu1e702",
+      "node_1794320295042_9oxex8k": "rh-node_1794320295042_9oxex8k",
+      "node_1794320295042_edggiip": "rh-node_1794320295042_edggiip",
+      "node_1794320295053_ufic1o5": "rh-node_1794320295053_ufic1o5",
+      "node_1794320295065_yym1m0m": "rh-node_1794320295065_yym1m0m",
+      "node_1794320295073_ilcah5s": "rh-node_1794320295073_ilcah5s",
+      "node_1794320295084_uyhwqq0": "rh-node_1794320295084_uyhwqq0",
+      "node_1794320295092_orpi690": "rh-node_1794320295092_orpi690",
+      "node_1794320295103_2wtqj7g": "rh-node_1794320295103_2wtqj7g",
+      "node_1794320295110_ts1w2gg": "rh-node_1794320295110_ts1w2gg",
+      "node_1794320295125_7snuz0x": "rh-node_1794320295125_7snuz0x",
+      "node_6752828c9f76a23b63abfca3": "rh-node_6752828c9f76a23b63abfca3"
+    },
+    "remote_order": 22
+  },
+  "app_config": {
+    "enabled": true,
+    "app_id": "app-2a09ef8f",
+    "description": "",
+    "inputs": [
+      {
+        "key": "loadimage",
+        "label": "人脸参考",
+        "node_id": "rh-node_1794320295026_3rh32jq",
+        "kind": "image",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "save_video",
+        "label": "Seedance 2.5 · 成片",
+        "node_id": "rh-node_1794320293723_ytdn6lz",
+        "kind": "video"
+      }
+    ]
+  }
+}

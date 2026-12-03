@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "id": "canvas-0e5104dec3974c19be548b9be6baad7e",
+  "name": "模版07敦煌樱花舞",
+  "stage": "online",
+  "created_at": "2026-12-03T07:34:16.024344+00:00",
+  "updated_at": "2026-12-01T07:54:13.769000+00:00",
+  "node_count": 7,
+  "snapshot": {
+    "format": "rh-canvas",
+    "version": 1,
+    "exportedAt": "2026-12-03T07:58:21.493249+00:00",
+    "schemaVersion": 1,
+    "canvas": {
+      "cards": [
+        {
+          "id": "rh-node_1796111412864_1w3jgkp",
+          "type": "source",
+          "name": "2a47142f4882f49093b4a9fb3af9050e",
+          "mediaKind": "image",
+          "x": 240,
+          "y": 80,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "2a47142f4882f49093b4a9fb3af9050e",
+              "name": "034b58b0b6d6423ca956b814afd442b1.jpg",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/034b58b0b6d6423ca956b814afd442b1.jpg"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796111412864_1w3jgkp",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/034b58b0b6d6423ca956b814afd442b1.jpg",
+            "content_hash": "76564bd2b8d446aa"
+          }
+        },
+        {
+          "id": "rh-node_1796111419028_mab2ma5",
+          "type": "source",
+          "name": "服装造型",
+          "mediaKind": "image",
+          "x": 267,
+          "y": 463,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "服装造型",
+              "name": "285d1acf5a514f0c993cbbfbe8eafe58.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/285d1acf5a514f0c993cbbfbe8eafe58.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796111419028_mab2ma5",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/285d1acf5a514f0c993cbbfbe8eafe58.png",
+            "content_hash": "29bb1f1585376e94"
+          }
+        },
+        {
+          "id": "rh-node_1796111424699_vhfdhcp",
+          "type": "image",
+          "name": "图片",
+          "x": 647,
+          "y": 263,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "人物三视图设定图,三个视图横向并排排列在同一张画面中,三个视图为同一人,服装、饰品、肤色、比例和光线完全一致。浅灰色纯色摄影棚背景,三个视图之间用细窄的白色间隔分开。\n\n【版面布局,从左到右】\n1. 左侧:人物背面全身镜头,无头,画面从颈部以下开始,完整展示后背、双臂、长裙和赤脚。人物背对镜头自然站立,双臂自然下垂。\n2. 中间:人物正面全身镜头,无头,画面从颈部以下开始,完整展示上衣、腰链、长裙和赤脚。人物正面站立,双臂自然微张,站姿放松舒展。\n3. 右侧:人物正面面部特写,从头顶到锁骨和肩部,正对镜头,神态平静、清冷。\n\n【人物】\n严格保持 @图片1人物的长相不变:五官、脸型、眉形、眼型、嘴唇和面部痣的位置都与 @图片1 一致,神态清冷平静。皮肤白皙通透、肤色均匀干净,保留真实的皮肤纹理和毛孔细节,不要磨皮,不要塑料感。\n\n【造型与发型】\n发型和头饰严格@图片2 ,不要@图片1的发型:乌黑的头发全部向上盘起,编成粗辫盘绕的高发髻,发丝光滑整齐,没有碎发。发髻顶部戴银色镂空花卉造型的珍珠水晶头冠,头冠两侧垂下多层细密的珍珠链,弧形垂挂在额前和两鬓,额头正中垂下一颗水滴形水晶吊坠。发髻后侧插一把银色梳形发饰。颈部佩戴多层银色水晶珍珠项链,中间垂挂水滴形水晶吊坠。\n\n【服装】\n严格 @图片2,不要更改款式、颜色和材质:\n1. 上衣:白色蕾丝边挂脖短上衣,胸前有立体褶皱和精致蕾丝花边,下摆缀有银色珍珠垂链,背后是细肩带交叉的露背设计。\n2. 腰饰:低腰银色民族风腰链,由圆形银质金属片和雕花圆盘组成,下垂多条细银链和流苏。\n3. 长裙:白色真丝缎面超长拖地半身裙,面料柔滑垂坠有光泽,前侧开高衩,裙身中央有一条银色刺绣镶嵌的竖向装饰带,图案精致。背面视图中,裙后中线同样有一条竖向银色刺绣装饰带,从腰部一直延伸到下摆。\n4. 鞋子:赤脚,脚部自然干净。\n\n【光线与画质】\n专业摄影棚布光,柔和均匀的正面主光加两侧补光,脸上没有任何阴影,人物身上受光均匀,只在脚下有极轻微的自然接触阴影。背景为干净的浅灰色无缝背景,没有道具和杂物。\n写实风格,电影画面质感,真实摄影效果,丝绸的光泽、蕾丝的纹理、银饰的金属质感和珍珠的光泽都清晰真实,8K超高精细细节。三个视图高度对齐、比例一致、透视统一。画面中不要出现文字、标注和水印,不要CG感,不要塑料感,不要风格偏移。",
+          "model": "rh:gpt-image-2.6-sunburst",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796111412864_1w3jgkp",
+              "label": "2a47142f4882f49093b4a9fb3af9050e"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1796111419028_mab2ma5",
+              "label": "服装造型"
+            }
+          ],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "1688fce3-9d65-488a-ae28-5a4815c9fd92.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/1688fce3-9d65-488a-ae28-5a4815c9fd92.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796111424699_vhfdhcp",
+            "model_code": "image-image-rhart-image-g-2.6-official-token-sunburst-edit",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/1688fce3-9d65-488a-ae28-5a4815c9fd92.png",
+            "content_hash": "832b738886e3cd24",
+            "prompt_omitted_by_mcp": true
+          }
+        },
+        {
+          "id": "rh-node_1796111487488_udzxk1m",
+          "type": "source",
+          "name": "场景",
+          "mediaKind": "image",
+          "x": 252,
+          "y": 747,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景",
+              "name": "a6398045e43e4547bb19e9129dea7905.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/a6398045e43e4547bb19e9129dea7905.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796111487488_udzxk1m",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/a6398045e43e4547bb19e9129dea7905.png",
+            "content_hash": "c215ee059ec7b439"
+          }
+        },
+        {
+          "id": "rh-node_1796111516963_pz6yk3f",
+          "type": "source",
+          "name": "深度视频11.mp4",
+          "mediaKind": "video",
+          "x": 369,
+          "y": 1057,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "video",
+              "label": "深度视频11.mp4",
+              "name": "b499c53370f24b38a2e1e55d43855902.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/b499c53370f24b38a2e1e55d43855902.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796111516963_pz6yk3f",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/b499c53370f24b38a2e1e55d43855902.mp4",
+            "content_hash": "bb0bb48c3e8b40de"
+          }
+        },
+        {
+          "id": "rh-node_1796111518925_is1xai8",
+          "type": "source",
+          "name": "背景音乐",
+          "mediaKind": "audio",
+          "x": 80,
+          "y": 1178,
+          "width": 176,
+          "height": 112,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "audio",
+              "label": "背景音乐",
+              "name": "066eed697dfe4f58ba61e004178f59a9.wav",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/066eed697dfe4f58ba61e004178f59a9.wav"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796111518925_is1xai8",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/066eed697dfe4f58ba61e004178f59a9.wav",
+            "content_hash": "ea5c0afc05060a66"
+          }
+        },
+        {
+          "id": "rh-node_1796111539123_tb62c03",
+          "type": "video",
+          "name": "视频",
+          "x": 791,
+          "y": 575,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "参考视频@视频1 深度信息及镜头切换节奏，整体的音乐使用@音频1 这一段音乐；\n\n@图片1 （人物三视图）为女孩人物形象，人物特征以@图片1 为唯一标准，不可自行更改，发色/发型/服装颜色为固定值不可修改。\n\n分镜执行（动作/运镜/场景严格参照@视频1 对应时间段，人物形象严格参照 @图片1 ）：\n\n镜头 1｜00:00 - 00:03（街头正面低机位：巨人迎面走来，路人惊慌逃窜）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：街头人行道低角度仰拍全景。\n\n画面内容：\n中景/主体：巨型女子正沿着城市大道大步向前走来，身躯几乎与两侧高楼齐平；左侧玻璃幕墙大楼上清晰映出她行走时的巨大倒影，极大增强了真实感。\n\n前景：街道左侧停满黄色出租车；右侧人行道上大批穿着深色外套的行人正惊慌失措地朝镜头方向狂奔逃离，人群表情紧张，动态模糊感强烈。\n\n人物动作：巨型女子面无表情、步伐从容稳健地迈步前行，对脚下混乱的街道毫不在意，长发随步伐微微晃动。\n\n镜头运动：机位保持低角度略微后退/轻微手持晃动感，增强街头目击实拍的临场压迫感。\n\n镜头 2｜00:04 - 00:05（贴地超低角度背拍：巨型脚步踏过车流）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：极低角度贴近柏油路面的背向特写。\n\n画面内容：镜头贴着微湿反光的城市柏油马路，从巨型女子的脚后跟方向拍摄。左右两侧停着显得极其渺小的黄色出租车，前方是延伸的城市街道与楼宇。\n\n人物动作：巨大脚步在两排黄色出租车之间的车道上交替抬起、向前迈出并重重踏下，清晰展现靴底、鞋跟与靴身装饰细节。\n\n镜头运动：贴地低机位微幅跟随脚步节奏，突出沉重的尺度反差与压迫感。\n\n镜头 3｜00:06 - 00:07（直升机舱内视角中景：高空近距离掠过）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：空中平视中景（直升机主视角/过肩镜头）。\n\n画面内容：\n前景遮挡：画面左下角为直升机驾驶舱仪表盘，右侧为身穿带徽章深色制服、戴着飞行头盔的飞行员肩背与舱门边框。\n\n主体与背景：透过直升机舱窗，近距离看到巨型女子的上半身（腰臀至头部），她身处密集的深色玻璃摩天大楼之间。\n\n人物动作：巨型女子微微侧身站立/缓行，目视左前方，神态冷傲平静，长卷发在高空强风中向后飘散。\n\n镜头运动：随直升机在高空持续向右前方平飞移动，镜头带有真实的空中飞行微震动感。\n\n镜头 4｜00:08 - 00:10（直升机高空远景：手扶玻璃大厦，仰望盘旋直升机）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：空中较远距离中全景（依然保留直升机舱门视角，右侧有深色窗框与机舱内人物衣袖作为前景）。\n\n画面内容：\n环境层次：前景下方是一栋阶梯状屋顶的米黄色复古大楼，左侧是高耸的深色玻璃幕墙大厦，远处是连绵的城市天际线与灰白天空。\n\n主体与倒影：巨型女子立于两栋大楼之间，左侧玻璃幕墙完整倒映出她的正面与动作细节。\n\n人物动作：\n00:08：她靠近玻璃大厦侧身站立。\n\n00:09：她缓缓抬起双手伸向玻璃幕墙；与此同时，另一架黑色直升机从画面右上角飞入，悬停在她头顶斜上方。\n\n00:10：她将双掌轻贴在玻璃幕墙表面，同时仰起头望向右上空盘旋的黑色直升机。\n\n镜头运动：随拍摄直升机高空悬停并轻微漂移，保持稳定的观察视角。\n\n镜头 5｜00:11 - 00:13（街头极端仰拍上摇：手撑高楼，双机盘旋头顶）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：地面人群后方极端低角度大仰拍。\n\n画面内容：\n00:11：底部前景出现仰头围观的路人背影与黄色出租车顶；巨型女子站在画面中央偏左，双手扶着左侧玻璃大厦（玻璃上仍有清晰倒影），修长的双腿与巨型长靴直插地面。\n\n00:12 - 00:13：画面上移至她的上半身与大片阴沉的天空，两架黑色直升机出现在画面右上方的灰白高空中，从她头顶盘旋掠过。\n\n人物动作：巨型女子保持双手轻扶玻璃大厦的姿势，不断向上仰头，目送头顶盘旋的两架直升机，长卷发垂落脑后。\n\n镜头运动：镜头从地面人群与巨型长靴位置起幅，流畅地一路向上大角度摇摄（Tilt Up），最终将主体上半身与高空双直升机完整收进画框，极具史诗尺度感地结束全片。\n\n约束：@图片1 中的发色/发型/服装颜色为固定值不可修改；禁止出现与@图片1 不符的第二种人物形象。",
+          "model": "rh:wan-3.0-r2v",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796111424699_vhfdhcp",
+              "label": "图片"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1796111487488_udzxk1m",
+              "label": "场景"
+            },
+            {
+              "kind": "video",
+              "from": "rh-node_1796111516963_pz6yk3f",
+              "label": "深度视频11.mp4"
+            },
+            {
+              "kind": "audio",
+              "from": "rh-node_1796111518925_is1xai8",
+              "label": "背景音乐"
+            }
+          ],
+          "results": [],
+          "activeResultIndex": 0,
+          "status": "idle",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "node_1796111539123_tb62c03",
+            "model_code": "multimodal-video-alibaba-wan-3.0-reference-to-video",
+            "remote_status": "idle",
+            "remote_media_url": "",
+            "content_hash": "cd53b7efa572e889",
+            "prompt_omitted_by_mcp": true
+          }
+        }
+      ],
+      "seq": 8,
+      "viewport": {
+        "x": 40,
+        "y": 40,
+        "z": 0.72
+      }
+    }
+  },
+  "cover": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/1688fce3-9d65-488a-ae28-5a4815c9fd92.png",
+  "rhtv_binding": {
+    "canvas_id": "2127671568987774977",
+    "canvas_name": "模版07敦煌樱花舞",
+    "space": "personal",
+    "remote_view_version": "view_84f13d4a4b1d5f1bd17d6657b2000ad92790c33cebb3a4495ec2b3ba2172f3cf",
+    "remote_updated_at": "1796111653769",
+    "local_synced_at": "2026-12-03T07:58:21.493249+00:00",
+    "sync_status": "synced",
+    "node_count": 7,
+    "edge_count": 6,
+    "node_map": {
+      "node_1796111412864_1w3jgkp": "rh-node_1796111412864_1w3jgkp",
+      "node_1796111419028_mab2ma5": "rh-node_1796111419028_mab2ma5",
+      "node_1796111424699_vhfdhcp": "rh-node_1796111424699_vhfdhcp",
+      "node_1796111487488_udzxk1m": "rh-node_1796111487488_udzxk1m",
+      "node_1796111516963_pz6yk3f": "rh-node_1796111516963_pz6yk3f",
+      "node_1796111518925_is1xai8": "rh-node_1796111518925_is1xai8",
+      "node_1796111539123_tb62c03": "rh-node_1796111539123_tb62c03"
+    },
+    "remote_order": 10
+  },
+  "app_config": {
+    "enabled": true,
+    "app_id": "app-0e5104de",
+    "description": "",
+    "inputs": [
+      {
+        "key": "loadimage",
+        "label": "2a47142f4882f49093b4a9fb3af9050e",
+        "node_id": "rh-node_1796111412864_1w3jgkp",
+        "kind": "image",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "save_video",
+        "label": "视频",
+        "node_id": "rh-node_1796111539123_tb62c03",
+        "kind": "video"
+      }
+    ]
+  }
+}

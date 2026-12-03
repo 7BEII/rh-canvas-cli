@@ -1,0 +1,482 @@
+{
+  "schema_version": 1,
+  "id": "canvas-c35a4869342a465088c94c6e4dbc183b",
+  "name": "模版22时尚街头",
+  "stage": "online",
+  "created_at": "2026-12-03T07:34:38.985874+00:00",
+  "updated_at": "2026-12-01T05:17:29.488000+00:00",
+  "node_count": 11,
+  "snapshot": {
+    "format": "rh-canvas",
+    "version": 1,
+    "exportedAt": "2026-12-03T07:58:45.547190+00:00",
+    "schemaVersion": 1,
+    "canvas": {
+      "cards": [
+        {
+          "id": "rh-depth_1796098187934_rcn7cnu",
+          "type": "video",
+          "name": "深度捕捉",
+          "x": 584,
+          "y": 1175,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "",
+          "model": "rh:wan-3.0-r2v",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "video",
+              "from": "rh-node_1796097570779_p26ctmh",
+              "label": "时尚2223.mp4"
+            }
+          ],
+          "results": [
+            {
+              "kind": "video",
+              "label": "RH 云端产物 #1",
+              "name": "AnimateDiff_00001_p82-audio_qpodj_1796098249.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/default/migrate/ad2bc29be92c4afcb9d8b7625b14f5d6/AnimateDiff_00001_p82-audio_qpodj_1796098249.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "depth_1796098187934_rcn7cnu",
+            "model_code": "rhart-video-video-depth-converter",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/default/migrate/ad2bc29be92c4afcb9d8b7625b14f5d6/AnimateDiff_00001_p82-audio_qpodj_1796098249.mp4",
+            "content_hash": "ab8019366f33b754"
+          }
+        },
+        {
+          "id": "rh-node_1796097570779_p26ctmh",
+          "type": "source",
+          "name": "时尚2223.mp4",
+          "mediaKind": "video",
+          "x": 111,
+          "y": 1157,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "video",
+              "label": "时尚2223.mp4",
+              "name": "eb7a571b3b1844d3887792feeff54786.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/eb7a571b3b1844d3887792feeff54786.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796097570779_p26ctmh",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/eb7a571b3b1844d3887792feeff54786.mp4",
+            "content_hash": "8af83fc390519867"
+          }
+        },
+        {
+          "id": "rh-node_1796097640426_wnmi509",
+          "type": "source",
+          "name": "0d7d9c482da4d2dd9ac5107e3b154288",
+          "mediaKind": "image",
+          "x": 80,
+          "y": 792,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "0d7d9c482da4d2dd9ac5107e3b154288",
+              "name": "0862aebd6ff74049bab04592973d1b81.jpg",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/0862aebd6ff74049bab04592973d1b81.jpg"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796097640426_wnmi509",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/0862aebd6ff74049bab04592973d1b81.jpg",
+            "content_hash": "fb53ca45a3f0e49d"
+          }
+        },
+        {
+          "id": "rh-node_1796097701510_ujd6xfm",
+          "type": "image",
+          "name": "图片",
+          "x": 584,
+          "y": 962,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "严格参考我上传的图片中的人物,生成一张横向排列的人物三视图设定图,画面从左到右依次为三个并列的视图:\n\n【左侧|背面全景】人物背面全身镜头,画面从颈部以下开始取景,不出现头部和脸部,完整展示背部的服装版型、肩带/领口后侧、背部剪裁、腰线、下装、鞋子,以及头发垂落在肩背上的状态和包带等背面可见的配饰细节。人物站姿自然笔直,双臂自然下垂。\n\n【中间|正面全景】人物正面全身镜头,画面从颈部以下开始取景,不出现头部和脸部,完整展示正面的服装款式、面料花纹与质感、项链等配饰、腰线、下装、鞋子。人物站姿自然笔直,双臂自然下垂,与左侧背面视图的比例、站位、高度、地面基线完全一致。\n\n【右侧|正面脸部特写】人物正面脸部与肩颈特写,正对镜头,表情自然平静,完整展示五官、发型、耳饰、妆容、颈部与锁骨。\n\n整体要求:\n1. 人物一致性:三个视图必须是同一个人,严格保持参考图中人物的五官、发型发色、妆容、服装、配饰、体型比例完全一致,不得改变人物特征。背面未显示的细节按照参考图的服装设计合理推演,并保持款式统一。\n2. 皮肤:皮肤白皙透亮,通透干净,肤质细腻自然,保留真实皮肤质感,不要塑料磨皮感,不要过度美颜。\n3. 灯光:专业摄影棚柔光布光,光线均匀明亮,正面柔和主光加补光,脸部干净无阴影,无鼻影、无眼窝暗影、无脖颈投影,人物身上无明显硬阴影。\n4. 背景:纯净的浅灰色无缝背景,三个视图背景完全统一,无任何杂物、地面纹理和环境元素。\n5. 构图:三个视图等高对齐、水平并排、间距均匀,全景视图的人物比例一致,画面干净整洁,类似服装设计与角色设定的标准展示板。\n6. 画质:写实摄影风格,电影级画面质感,8K超高清,细节锐利,大景深,色彩自然真实,面料纹理清晰。\n\n不要文字、不要标注、不要水印、不要边框、不要字幕。",
+          "model": "rh:gpt-image-2.6-sunburst",
+          "aspect": "auto",
+          "resolution": "2K",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796097640426_wnmi509",
+              "label": "0d7d9c482da4d2dd9ac5107e3b154288"
+            }
+          ],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "8e63d5bf-cfe2-4542-81dd-8a5fe6dd6cc1.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/8e63d5bf-cfe2-4542-81dd-8a5fe6dd6cc1.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796097701510_ujd6xfm",
+            "model_code": "image-image-rhart-image-g-2.6-official-token-sunburst-edit",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/8e63d5bf-cfe2-4542-81dd-8a5fe6dd6cc1.png",
+            "content_hash": "0ee9fc39e8210986",
+            "prompt_omitted_by_mcp": true
+          }
+        },
+        {
+          "id": "rh-node_1796098282104_7lwpyku",
+          "type": "source",
+          "name": "背景音乐",
+          "mediaKind": "audio",
+          "x": 584,
+          "y": 1564,
+          "width": 176,
+          "height": 112,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "audio",
+              "label": "背景音乐",
+              "name": "9c56249ef378474987e8efe4389b9b94.mp3",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/9c56249ef378474987e8efe4389b9b94.mp3"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796098282104_7lwpyku",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/9c56249ef378474987e8efe4389b9b94.mp3",
+            "content_hash": "a86e158438c87824"
+          }
+        },
+        {
+          "id": "rh-node_1796098315493_7rzaidx",
+          "type": "source",
+          "name": "image",
+          "mediaKind": "image",
+          "x": 624,
+          "y": 80,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "image",
+              "name": "ad8a363b7f9047a0bc6c31217ef3cb78.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/ad8a363b7f9047a0bc6c31217ef3cb78.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796098315493_7rzaidx",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/ad8a363b7f9047a0bc6c31217ef3cb78.png",
+            "content_hash": "0e88cc8aa3b6868e"
+          }
+        },
+        {
+          "id": "rh-node_1796098319106_a4p395y",
+          "type": "source",
+          "name": "image2",
+          "mediaKind": "image",
+          "x": 960,
+          "y": 97,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "image2",
+              "name": "5705f5b8a6a044f89d2d29360165ff43.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/5705f5b8a6a044f89d2d29360165ff43.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796098319106_a4p395y",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/5705f5b8a6a044f89d2d29360165ff43.png",
+            "content_hash": "b2c65900327e6355"
+          }
+        },
+        {
+          "id": "rh-node_1796098333204_9g72484",
+          "type": "image",
+          "name": "场景",
+          "x": 1373,
+          "y": 167,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "结合这两张图给我一个场景的空镜头图",
+          "model": "rh:seedream-5.5",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796098315493_7rzaidx",
+              "label": "image"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1796098319106_a4p395y",
+              "label": "image2"
+            }
+          ],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "c75a7111-cdf3-4d20-ac05-bd5947126673.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/c75a7111-cdf3-4d20-ac05-bd5947126673.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796098333204_9g72484",
+            "model_code": "image-image-seedream-v5.5",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/c75a7111-cdf3-4d20-ac05-bd5947126673.png",
+            "content_hash": "3ed9651ba37348f4"
+          }
+        },
+        {
+          "id": "rh-node_1796098702252_cx0jo9k",
+          "type": "image",
+          "name": "场景",
+          "x": 1611,
+          "y": 167,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "景别可以再大一点，阳光明媚的感觉，阳光和光影的感觉照射在近处墙面上",
+          "model": "rh:seedream-5.5",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796098333204_9g72484",
+              "label": "场景"
+            }
+          ],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "60444f6d-0355-4f57-948f-ec7c7f8f9150.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/60444f6d-0355-4f57-948f-ec7c7f8f9150.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796098702252_cx0jo9k",
+            "model_code": "image-image-seedream-v5.5",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/60444f6d-0355-4f57-948f-ec7c7f8f9150.png",
+            "content_hash": "e931d0d0647b5a7f"
+          }
+        },
+        {
+          "id": "rh-node_1796098858785_tcri547",
+          "type": "source",
+          "name": "场景",
+          "mediaKind": "image",
+          "x": 553,
+          "y": 774,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "场景",
+              "name": "5d3480a4d60643b480627fea07cddfce.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/5d3480a4d60643b480627fea07cddfce.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796098858785_tcri547",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/5d3480a4d60643b480627fea07cddfce.png",
+            "content_hash": "22b37591e98a7c44"
+          }
+        },
+        {
+          "id": "rh-node_1796100292700_uv20eyo",
+          "type": "video",
+          "name": "视频",
+          "x": 1040,
+          "y": 792,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "参考视频@视频1 深度信息及镜头切换节奏，整体的音乐使用@音频1 这一段音乐；\n\n@图片1 （人物三视图）为女孩人物形象，人物特征以@图片1 为唯一标准，不可自行更改，发色/发型/服装颜色为固定值不可修改。\n\n分镜执行（动作/运镜/场景严格参照@视频1 对应时间段，人物形象严格参照 @图片1 ）：\n\n镜头 1｜00:00 - 00:09（高机位俯拍全景：转角起舞、咖啡掉落与优雅旋转）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：街头高角度俯拍全景（带有俯视街拍/偷拍视角的松弛感）。\n镜头运动：机位从建筑转角处起幅，随着人物一路向左下方行走起舞，镜头平稳地向左摇摄（Pan Left）并轻微下摇跟随，全程一气呵成。\n逐秒动态分解：\n00:00 - 00:02（优雅拐角登场）：她从古典石墙转角处大步走入画面，起初右手轻撩长发，左手挽着黑色托特包并端着装有两杯咖啡的杯托；00:01 放下右手（可见手持手机），迈着自信的猫步跨过地面金属井盖与地下室入口。\n00:03 - 00:04（仰头欢跃起舞）：行至墙边时她突然释放天性，仰起头露出开怀大笑，右臂向身体右侧大幅度张开，同时脚下轻快地踢腿踮脚、蹦跳前行，阔腿裤裤脚随步伐飘逸摆动。\n00:05 - 00:06（伸臂平衡与“掉杯”插曲）：她继续沿带铁栅栏的窗边舞动前行，00:06 将右臂平直伸向左侧做舒展舞姿；就在摆动瞬间，左手杯托上的其中一杯咖啡滑落掉在柏油路上（稳稳立在地面），但她完全沉浸在快乐中，笑容丝毫不减。\n00:07 - 00:08（随性360度旋转）：她无视身后掉在地上的咖啡杯，借势原地优雅地顺时针旋转一圈，长发随之飘起，转回正面时左手稳稳端着剩下的那一杯咖啡。\n00:09（大步迈向镜头）：完成旋转后，她面带灿烂笑容继续踏着轻快的交叉步朝画面左下方走来。\n镜头 2｜00:10 - 00:14（平视中近景推进：侧身回眸、甩发旋转与特写收尾）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：直接剪辑切换至与人物视线齐平的中景（Medium Shot），并随着人物逼近逐渐过渡为近景/特写（Close-up）。\n镜头运动：近距离手持跟拍，先随她横向移动，随后在旋转瞬间贴近并轻微后退/迎拍，最终定格在面部近景。\n逐秒动态分解：\n00:10（侧颜前行）：画面以侧面中景切入，她面带温柔笑意沿石墙向左行走，阳光柔和地洒在她蓬松的棕色卷发与侧脸上，此时可见她双手各端着一杯带黑盖的白色外带咖啡（属于不同机位/多条素材剪辑衔接）。\n00:11（背影甩发旋转）：她顺势转身背对镜头做大幅度旋转，浓密的深棕色长卷发在空中划出一道极具动感与空气感的漂亮弧线。\n00:12（正脸惊艳回眸）：旋转结束转向正面，直接面向镜头迈步，露出自信迷人的微笑。\n00:13 - 00:14（特写微醺定格）：她继续向镜头贴近至肩部以上特写，微微侧头望向镜头左前方，嘴唇微张露出自然明媚的笑容，眼神透过墨镜显得神秘而松弛，画面在极具杂志大片感的氛围中收尾。\n\n约束：@图片1 中的发色/发型/服装颜色为固定值不可修改；禁止出现与@图片1 不符的第二种人物形象。",
+          "model": "rh:wan-3.0-r2v",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796097701510_ujd6xfm",
+              "label": "图片"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1796098858785_tcri547",
+              "label": "场景"
+            },
+            {
+              "kind": "video",
+              "from": "rh-depth_1796098187934_rcn7cnu",
+              "label": "深度捕捉"
+            },
+            {
+              "kind": "audio",
+              "from": "rh-node_1796098282104_7lwpyku",
+              "label": "背景音乐"
+            }
+          ],
+          "results": [
+            {
+              "kind": "video",
+              "label": "RH 云端产物 #1",
+              "name": "92959872-e5b4-4094-94a3-99b5c97cd861.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/92959872-e5b4-4094-94a3-99b5c97cd861.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "node_1796100292700_uv20eyo",
+            "model_code": "multimodal-video-alibaba-wan-3.0-reference-to-video",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/92959872-e5b4-4094-94a3-99b5c97cd861.mp4",
+            "content_hash": "892d305d326982cc",
+            "prompt_omitted_by_mcp": true
+          }
+        }
+      ],
+      "seq": 12,
+      "viewport": {
+        "x": 40,
+        "y": 40,
+        "z": 0.72
+      }
+    }
+  },
+  "cover": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/92959872-e5b4-4094-94a3-99b5c97cd861.mp4",
+  "rhtv_binding": {
+    "canvas_id": "2127613498512297985",
+    "canvas_name": "模版22时尚街头",
+    "space": "personal",
+    "remote_view_version": "view_2ef7708a7c311574feb9c13f9ec69d5e8e9c0445aa2fd581b688f33fd2d244b9",
+    "remote_updated_at": "1796102249488",
+    "local_synced_at": "2026-12-03T07:58:45.547190+00:00",
+    "sync_status": "synced",
+    "node_count": 11,
+    "edge_count": 9,
+    "node_map": {
+      "depth_1796098187934_rcn7cnu": "rh-depth_1796098187934_rcn7cnu",
+      "node_1796097570779_p26ctmh": "rh-node_1796097570779_p26ctmh",
+      "node_1796097640426_wnmi509": "rh-node_1796097640426_wnmi509",
+      "node_1796097701510_ujd6xfm": "rh-node_1796097701510_ujd6xfm",
+      "node_1796098282104_7lwpyku": "rh-node_1796098282104_7lwpyku",
+      "node_1796098315493_7rzaidx": "rh-node_1796098315493_7rzaidx",
+      "node_1796098319106_a4p395y": "rh-node_1796098319106_a4p395y",
+      "node_1796098333204_9g72484": "rh-node_1796098333204_9g72484",
+      "node_1796098702252_cx0jo9k": "rh-node_1796098702252_cx0jo9k",
+      "node_1796098858785_tcri547": "rh-node_1796098858785_tcri547",
+      "node_1796100292700_uv20eyo": "rh-node_1796100292700_uv20eyo"
+    },
+    "remote_order": 19
+  },
+  "app_config": {
+    "enabled": true,
+    "app_id": "app-c35a4869",
+    "description": "",
+    "inputs": [
+      {
+        "key": "loadimage",
+        "label": "0d7d9c482da4d2dd9ac5107e3b154288",
+        "node_id": "rh-node_1796097640426_wnmi509",
+        "kind": "image",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "save_video",
+        "label": "视频",
+        "node_id": "rh-node_1796100292700_uv20eyo",
+        "kind": "video"
+      }
+    ]
+  }
+}

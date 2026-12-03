@@ -1,0 +1,338 @@
+{
+  "schema_version": 1,
+  "id": "canvas-ba44928fd0904147b56d8250ed182a75",
+  "name": "模版23巨人惊现",
+  "stage": "online",
+  "created_at": "2026-12-03T07:34:41.594464+00:00",
+  "updated_at": "2026-12-01T03:44:42.378000+00:00",
+  "node_count": 7,
+  "snapshot": {
+    "format": "rh-canvas",
+    "version": 1,
+    "exportedAt": "2026-12-03T07:58:48.387449+00:00",
+    "schemaVersion": 1,
+    "canvas": {
+      "cards": [
+        {
+          "id": "rh-depth_1796040196229_s8l44za",
+          "type": "video",
+          "name": "深度捕捉",
+          "x": 462,
+          "y": 475,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "",
+          "model": "rh:wan-3.0-r2v",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "video",
+              "from": "rh-node_1796039495184_32o8ozo",
+              "label": "巨人111.mp4"
+            }
+          ],
+          "results": [
+            {
+              "kind": "video",
+              "label": "RH 云端产物 #1",
+              "name": "AnimateDiff_00001_p86-audio_xdajb_1796040257.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/default/migrate/86e34a67fb504136b7056bc1911cfac0/AnimateDiff_00001_p86-audio_xdajb_1796040257.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "depth_1796040196229_s8l44za",
+            "model_code": "rhart-video-video-depth-converter",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/default/migrate/86e34a67fb504136b7056bc1911cfac0/AnimateDiff_00001_p86-audio_xdajb_1796040257.mp4",
+            "content_hash": "ab8019366f33b754"
+          }
+        },
+        {
+          "id": "rh-node_1796039495184_32o8ozo",
+          "type": "source",
+          "name": "巨人111.mp4",
+          "mediaKind": "video",
+          "x": 80,
+          "y": 325,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "video",
+              "label": "巨人111.mp4",
+              "name": "f4857ee704484ad09742be4f9334c5c2.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-11-30/f4857ee704484ad09742be4f9334c5c2.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796039495184_32o8ozo",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-11-30/f4857ee704484ad09742be4f9334c5c2.mp4",
+            "content_hash": "fe57bd537ac3905b"
+          }
+        },
+        {
+          "id": "rh-node_1796039722430_366h41l",
+          "type": "source",
+          "name": "0d7d9c482da4d2dd9ac5107e3b154288",
+          "mediaKind": "image",
+          "x": 447,
+          "y": 80,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "0d7d9c482da4d2dd9ac5107e3b154288",
+              "name": "11dd8bf3661c4e3791e9fb68a559aa76.jpg",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-11-30/11dd8bf3661c4e3791e9fb68a559aa76.jpg"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796039722430_366h41l",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-11-30/11dd8bf3661c4e3791e9fb68a559aa76.jpg",
+            "content_hash": "6d85e2caa372521e"
+          }
+        },
+        {
+          "id": "rh-node_1796039915730_nvqilcm",
+          "type": "image",
+          "name": "图片",
+          "x": 841,
+          "y": 219,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "严格参考我上传的图片中的人物,生成一张横向排列的人物三视图设定图,画面从左到右依次为三个并列的视图:\n\n【左侧|背面全景】人物背面全身镜头,画面从颈部以下开始取景,不出现头部和脸部,完整展示背部的服装版型、肩带/领口后侧、背部剪裁、腰线、下装、鞋子,以及头发垂落在肩背上的状态和包带等背面可见的配饰细节。人物站姿自然笔直,双臂自然下垂。\n\n【中间|正面全景】人物正面全身镜头,画面从颈部以下开始取景,不出现头部和脸部,完整展示正面的服装款式、面料花纹与质感、项链等配饰、腰线、下装、鞋子。人物站姿自然笔直,双臂自然下垂,与左侧背面视图的比例、站位、高度、地面基线完全一致。\n\n【右侧|正面脸部特写】人物正面脸部与肩颈特写,正对镜头,表情自然平静,完整展示五官、发型、耳饰、妆容、颈部与锁骨。\n\n整体要求:\n1. 人物一致性:三个视图必须是同一个人,严格保持参考图中人物的五官、发型发色、妆容、服装、配饰、体型比例完全一致,不得改变人物特征。背面未显示的细节按照参考图的服装设计合理推演,并保持款式统一。\n2. 皮肤:皮肤白皙透亮,通透干净,肤质细腻自然,保留真实皮肤质感,不要塑料磨皮感,不要过度美颜。\n3. 灯光:专业摄影棚柔光布光,光线均匀明亮,正面柔和主光加补光,脸部干净无阴影,无鼻影、无眼窝暗影、无脖颈投影,人物身上无明显硬阴影。\n4. 背景:纯净的浅灰色无缝背景,三个视图背景完全统一,无任何杂物、地面纹理和环境元素。\n5. 构图:三个视图等高对齐、水平并排、间距均匀,全景视图的人物比例一致,画面干净整洁,类似服装设计与角色设定的标准展示板。\n6. 画质:写实摄影风格,电影级画面质感,8K超高清,细节锐利,大景深,色彩自然真实,面料纹理清晰。\n\n不要文字、不要标注、不要水印、不要边框、不要字幕。",
+          "model": "rh:gpt-image-2.6-sunburst",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796039722430_366h41l",
+              "label": "0d7d9c482da4d2dd9ac5107e3b154288"
+            }
+          ],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "0f93f0bd-bb58-487c-9351-d751e5d1dcba.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/0f93f0bd-bb58-487c-9351-d751e5d1dcba.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796039915730_nvqilcm",
+            "model_code": "image-image-rhart-image-g-2.6-official-token-sunburst-edit",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/0f93f0bd-bb58-487c-9351-d751e5d1dcba.png",
+            "content_hash": "f49a941723df2bb0",
+            "prompt_omitted_by_mcp": true
+          }
+        },
+        {
+          "id": "rh-node_1796040465148_rfve6zz",
+          "type": "image",
+          "name": "场景",
+          "x": 410,
+          "y": 947,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "参考我上传的画面,生成一张纽约曼哈顿街头的环境空镜大全景图,画面中完全没有人物,不出现巨人、行人和任何人影,只保留城市街道环境本身。\n\n【机位与构图】低机位仰拍,镜头位于人行道边缘靠近地面的位置,广角大全景,竖构图。街道沿透视线向画面深处延伸,两侧高楼向上收拢,形成强烈的纵深透视和压迫尺度感。画面中央为街道尽头的消失点,上方露出一线灰白天空,构图对称稳定。\n\n【场景环境】\n- 左侧:一栋现代玻璃幕墙高楼,幕墙网格线条清晰,表面倒映着街对面的建筑和阴天的天空,没有任何人物倒影。\n- 右侧:石材外立面的老式纽约高层建筑,窗格整齐排列,底层有商铺的黑色遮阳棚和橱窗,招牌文字做虚化处理,不出现可辨认的文字。\n- 中景:远处是红褐色砖石建筑与层层叠叠的楼群,逐渐被薄雾般的空气透视淡化。\n- 街道:左侧路边整齐停着一排黄色出租车,车身有真实的反光和细微污渍。柏油路面微湿,人行道为浅灰色水泥砖,地面干净空旷,没有行人。\n- 远处:红绿灯、路灯、街角红色招牌若隐若现,只作为环境点缀。\n\n【光影与色彩】阴天漫射光,天空为柔和的灰白色,光线均匀柔和,无强烈直射阳光。整体色调偏冷灰,用出租车的明黄色和远处的红色招牌作为点睛色。画面有胶片般的颗粒感和轻微褪色质感,对比度适中,暗部保留细节。\n\n【画面质感】写实的风格,电影的画面质感,大景深,前景到远景全部清晰,细节丰富。35mm胶片摄影质感,8K超高清,色彩真实自然,没有CG和塑料质感。\n\n整体氛围:安静、空旷、带有一丝悬疑感的都市空镜,像电影开场的建立镜头。\n\n不要音乐、不要字幕、不要文字、不要水印、不要边框。",
+          "model": "rh:seedream-5.5",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "ede8d612-2c51-4ff7-994b-e51892e9f100.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/ede8d612-2c51-4ff7-994b-e51892e9f100.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796040465148_rfve6zz",
+            "model_code": "text-image-seedream-v5.5",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/ede8d612-2c51-4ff7-994b-e51892e9f100.png",
+            "content_hash": "8f389f8556d5932c"
+          }
+        },
+        {
+          "id": "rh-node_1796040494634_t6hfujw",
+          "type": "video",
+          "name": "视频",
+          "x": 1103,
+          "y": 501,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "参考视频@视频1 深度信息及镜头切换节奏，整体的音乐使用@音频1 这一段音乐；\n\n@图片1 （人物三视图）为女孩人物形象，人物特征以@图片1 为唯一标准，不可自行更改，发色/发型/服装颜色为固定值不可修改。\n\n分镜执行（动作/运镜/场景严格参照@视频1 对应时间段，人物形象严格参照 @图片1 ）：\n\n镜头 1｜00:00 - 00:03（街头正面低机位：巨人迎面走来，路人惊慌逃窜）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：街头人行道低角度仰拍全景。\n\n画面内容：\n中景/主体：巨型女子正沿着城市大道大步向前走来，身躯几乎与两侧高楼齐平；左侧玻璃幕墙大楼上清晰映出她行走时的巨大倒影，极大增强了真实感。\n\n前景：街道左侧停满黄色出租车；右侧人行道上大批穿着深色外套的行人正惊慌失措地朝镜头方向狂奔逃离，人群表情紧张，动态模糊感强烈。\n\n人物动作：巨型女子面无表情、步伐从容稳健地迈步前行，对脚下混乱的街道毫不在意，长发随步伐微微晃动。\n\n镜头运动：机位保持低角度略微后退/轻微手持晃动感，增强街头目击实拍的临场压迫感。\n\n镜头 2｜00:04 - 00:05（贴地超低角度背拍：巨型脚步踏过车流）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：极低角度贴近柏油路面的背向特写。\n\n画面内容：镜头贴着微湿反光的城市柏油马路，从巨型女子的脚后跟方向拍摄。左右两侧停着显得极其渺小的黄色出租车，前方是延伸的城市街道与楼宇。\n\n人物动作：巨大脚步在两排黄色出租车之间的车道上交替抬起、向前迈出并重重踏下，清晰展现靴底、鞋跟与靴身装饰细节。\n\n镜头运动：贴地低机位微幅跟随脚步节奏，突出沉重的尺度反差与压迫感。\n\n镜头 3｜00:06 - 00:07（直升机舱内视角中景：高空近距离掠过）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：空中平视中景（直升机主视角/过肩镜头）。\n\n画面内容：\n前景遮挡：画面左下角为直升机驾驶舱仪表盘，右侧为身穿带徽章深色制服、戴着飞行头盔的飞行员肩背与舱门边框。\n\n主体与背景：透过直升机舱窗，近距离看到巨型女子的上半身（腰臀至头部），她身处密集的深色玻璃摩天大楼之间。\n\n人物动作：巨型女子微微侧身站立/缓行，目视左前方，神态冷傲平静，长卷发在高空强风中向后飘散。\n\n镜头运动：随直升机在高空持续向右前方平飞移动，镜头带有真实的空中飞行微震动感。\n\n镜头 4｜00:08 - 00:10（直升机高空远景：手扶玻璃大厦，仰望盘旋直升机）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：空中较远距离中全景（依然保留直升机舱门视角，右侧有深色窗框与机舱内人物衣袖作为前景）。\n\n画面内容：\n环境层次：前景下方是一栋阶梯状屋顶的米黄色复古大楼，左侧是高耸的深色玻璃幕墙大厦，远处是连绵的城市天际线与灰白天空。\n\n主体与倒影：巨型女子立于两栋大楼之间，左侧玻璃幕墙完整倒映出她的正面与动作细节。\n\n人物动作：\n00:08：她靠近玻璃大厦侧身站立。\n\n00:09：她缓缓抬起双手伸向玻璃幕墙；与此同时，另一架黑色直升机从画面右上角飞入，悬停在她头顶斜上方。\n\n00:10：她将双掌轻贴在玻璃幕墙表面，同时仰起头望向右上空盘旋的黑色直升机。\n\n镜头运动：随拍摄直升机高空悬停并轻微漂移，保持稳定的观察视角。\n\n镜头 5｜00:11 - 00:13（街头极端仰拍上摇：手撑高楼，双机盘旋头顶）\n@视频1 对应画面，@图片1  为人物，@图片2 为这一段场景。\n景别与机位：地面人群后方极端低角度大仰拍。\n\n画面内容：\n00:11：底部前景出现仰头围观的路人背影与黄色出租车顶；巨型女子站在画面中央偏左，双手扶着左侧玻璃大厦（玻璃上仍有清晰倒影），修长的双腿与巨型长靴直插地面。\n\n00:12 - 00:13：画面上移至她的上半身与大片阴沉的天空，两架黑色直升机出现在画面右上方的灰白高空中，从她头顶盘旋掠过。\n\n人物动作：巨型女子保持双手轻扶玻璃大厦的姿势，不断向上仰头，目送头顶盘旋的两架直升机，长卷发垂落脑后。\n\n镜头运动：镜头从地面人群与巨型长靴位置起幅，流畅地一路向上大角度摇摄（Tilt Up），最终将主体上半身与高空双直升机完整收进画框，极具史诗尺度感地结束全片。\n\n约束：@图片1 中的发色/发型/服装颜色为固定值不可修改；禁止出现与@图片1 不符的第二种人物形象。",
+          "model": "rh:seedance-2.5-flash",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "video",
+              "from": "rh-depth_1796040196229_s8l44za",
+              "label": "深度捕捉"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1796039915730_nvqilcm",
+              "label": "图片"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1796040465148_rfve6zz",
+              "label": "场景"
+            },
+            {
+              "kind": "audio",
+              "from": "rh-node_1796040689045_n54i9nj",
+              "label": "背景音乐2"
+            }
+          ],
+          "results": [
+            {
+              "kind": "video",
+              "label": "RH 云端产物 #1",
+              "name": "97331ad4-1b90-47cd-be4a-288c024e074e.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/97331ad4-1b90-47cd-be4a-288c024e074e.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "node_1796040494634_t6hfujw",
+            "model_code": "multimodal-video-seedance-2.5-flash-token",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/97331ad4-1b90-47cd-be4a-288c024e074e.mp4",
+            "content_hash": "cd53b7efa572e889",
+            "prompt_omitted_by_mcp": true
+          }
+        },
+        {
+          "id": "rh-node_1796040689045_n54i9nj",
+          "type": "source",
+          "name": "背景音乐2",
+          "mediaKind": "audio",
+          "x": 712,
+          "y": 973,
+          "width": 176,
+          "height": 112,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "audio",
+              "label": "背景音乐2",
+              "name": "35f53992cc3b4930955d2675a9845854.mp3",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-11-30/35f53992cc3b4930955d2675a9845854.mp3"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796040689045_n54i9nj",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-11-30/35f53992cc3b4930955d2675a9845854.mp3",
+            "content_hash": "47b40811db7fdc1d"
+          }
+        }
+      ],
+      "seq": 8,
+      "viewport": {
+        "x": 40,
+        "y": 40,
+        "z": 0.72
+      }
+    }
+  },
+  "cover": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/97331ad4-1b90-47cd-be4a-288c024e074e.mp4",
+  "rhtv_binding": {
+    "canvas_id": "2127366817481940993",
+    "canvas_name": "模版23巨人惊现",
+    "space": "personal",
+    "remote_view_version": "view_d3de1b3dead8761c7882b7c9a1df2354fa989d7258c5353ea934152134059818",
+    "remote_updated_at": "1796096682378",
+    "local_synced_at": "2026-12-03T07:58:48.387449+00:00",
+    "sync_status": "synced",
+    "node_count": 7,
+    "edge_count": 6,
+    "node_map": {
+      "depth_1796040196229_s8l44za": "rh-depth_1796040196229_s8l44za",
+      "node_1796039495184_32o8ozo": "rh-node_1796039495184_32o8ozo",
+      "node_1796039722430_366h41l": "rh-node_1796039722430_366h41l",
+      "node_1796039915730_nvqilcm": "rh-node_1796039915730_nvqilcm",
+      "node_1796040465148_rfve6zz": "rh-node_1796040465148_rfve6zz",
+      "node_1796040494634_t6hfujw": "rh-node_1796040494634_t6hfujw",
+      "node_1796040689045_n54i9nj": "rh-node_1796040689045_n54i9nj"
+    },
+    "remote_order": 20
+  },
+  "app_config": {
+    "enabled": true,
+    "app_id": "app-ba44928f",
+    "description": "",
+    "inputs": [
+      {
+        "key": "loadimage",
+        "label": "0d7d9c482da4d2dd9ac5107e3b154288",
+        "node_id": "rh-node_1796039722430_366h41l",
+        "kind": "image",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "save_video",
+        "label": "视频",
+        "node_id": "rh-node_1796040494634_t6hfujw",
+        "kind": "video"
+      }
+    ]
+  }
+}

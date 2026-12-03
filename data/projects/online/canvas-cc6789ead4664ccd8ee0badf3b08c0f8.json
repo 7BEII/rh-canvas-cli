@@ -3,295 +3,365 @@
   "id": "canvas-cc6789ead4664ccd8ee0badf3b08c0f8",
   "name": "LibTV 复刻 · Group 8 精简版",
   "created_at": "2026-11-24T15:03:52.574701+00:00",
-  "updated_at": "2026-11-26T03:24:41.656535+00:00",
+  "updated_at": "2026-11-16T09:39:43.144000+00:00",
   "node_count": 10,
   "snapshot": {
     "format": "rh-canvas",
     "version": 1,
-    "exportedAt": "2026-11-26T03:24:41.652Z",
+    "exportedAt": "2026-12-03T07:58:56.435153+00:00",
     "schemaVersion": 1,
     "canvas": {
       "cards": [
         {
-          "activeResultIndex": 0,
-          "error": "",
-          "height": 92,
-          "id": "g8-1-i-0oPpBFrKoR",
-          "mediaKind": "image",
+          "id": "rh-node_1794323144961_7ninly1",
+          "type": "image",
           "name": "蓝衣女子三视图",
-          "refs": [],
-          "results": [
+          "x": 90,
+          "y": 464,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "一张五格人像合成图，纯白色简洁背景，专业柔光布光，光影柔和均匀，画面写实高清，皮肤质感细腻真实，色调清透自然，图中不出现任何文字、字母、水印或标注。\n\n人物脸部特征：人脸必须参考 @图片1  人物形象\n\n发型与头饰：参考 @@图片2  ，黑色长发盘起低髻造型，发丝顺滑光泽紧贴头皮无碎发凌乱感，头顶点缀蓝白色绢花发饰组成花簇造型，花瓣层叠精致带珠饰点缀，耳垫翡翠圆珠耳坠或水钻流苏耳饰，整体发型造型端庄典雅带古典韵味。\n\n服装与配饰：参考 @@图片2  ，内穿白色立领交领上衣，衣袖宽大呈喇叭状垂坠露出白色内袖口，外披浅蓝色提花长袍，袍身印染银白色花卉纹样低调华丽，交领处以银色珠饰点缀成排纽扣状装饰，腰间系银色刺绣宽腰带镶嵌蓝色宝石垂坠装饰，腰带束出纤细腰线，长袍下摆垂直到脚踝，脚穿白色绣花布鞋，整体造型典雅华贵，融合古风元素与成熟女性韵味。\n\n姿态要求（端庄优雅站姿，手部动作自然）：\n第一格：正面全身站姿，人物面向镜头端正站立，一手轻抬至耳侧整理发丝，展示交领上衣领口、银色珠饰装饰及长袍纹样细节\n第二格：正侧面全身站姿，头部微侧展现侧脸轮廓，站姿挺直呼应第一格，展示袖型的宽松垂坠感与长袍侧面剪裁线条\n第三格：背面全身站姿，人物背对镜头，展示低髻发型背面细节、领口珠饰后颈处理及腰带束系后的垂坠效果\n第四格：面部特写，聚焦精致眼妆与优雅笑容细节，眼神微微上扬看向镜头一侧，展现肌肤光泽与立体五官\n第五格：头饰细节特写，聚焦蓝白色绢花发饰的层叠花瓣结构、发髻盘绕工艺及耳饰项链的精致质感\n\n整体风格：写实典雅人像摄影质感，8K高清，纯白背景突出人物与服饰细节，提花面料纹样与珠饰刺绣细节清晰可见，光影自然柔和，人物姿态端庄中带有成熟韵味，无夸张滤镜与过度美颜痕迹，画面中绝对不出现任何文字说明、标签或水印。",
+          "model": "rh:gpt-image-2.5-sunburst",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
             {
               "kind": "image",
-              "label": "蓝衣女子三视图",
-              "name": "libtv-g8-i-0oPpBFrKoR.png",
-              "url": "/api/assets/input/libtv-g8-i-0oPpBFrKoR.png"
+              "from": "rh-node_1794323148464_5ys117y",
+              "label": "蓝衣女子·人脸参考"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794323148468_i2bzsyj",
+              "label": "蓝衣女子·造型参考"
             }
           ],
-          "selected": false,
-          "status": "done",
-          "type": "source",
-          "width": 156,
-          "x": 60,
-          "y": 20
+          "results": [],
+          "activeResultIndex": 0,
+          "status": "idle",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794323144961_7ninly1",
+            "model_code": "image-image-rhart-image-g-2.5-official-token-sunburst-edit",
+            "remote_status": "idle",
+            "remote_media_url": "",
+            "content_hash": "34dd05c1ef867205",
+            "prompt_omitted_by_mcp": true
+          }
         },
         {
-          "activeResultIndex": 0,
-          "error": "",
-          "height": 92,
-          "id": "g8-2-i-fL1y91VrUO",
-          "mediaKind": "image",
+          "id": "rh-node_1794323146040_ml2hczf",
+          "type": "image",
           "name": "粉衣女子三视图",
-          "refs": [],
-          "results": [
+          "x": 80,
+          "y": 256,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "一张五格人像合成图，纯白色简洁背景，专业柔光布光，光影柔和均匀，画面写实高清，皮肤质感细腻真实，色调清透自然，图中不出现任何文字、字母、水印或标注。\n\n人物脸部特征：人脸必须参考 @图片1  人物形象\n\n发型与头饰：参考 @@图片2  ，黑色微卷短发，发丝自然蓬松带有凌乱感，刘海随意垂落额前露出饱满额头，发际线自然，头顶一侧点缀粉色绢花发饰造型饱满层叠，花瓣边缘带珠光质感，搭配垂坠水钻流苏发饰，整体发型融合古风与随性慵懒感。\n\n服装与配饰：参考 @@图片2  ，内穿白色立领交领上衣，衣料质感柔软带暗纹提花，衣袖收拢贴合手臂；外披粉色提花长袍，袍身印染晕彩花卉纹样粉白渐变，肩部略带堆叠褶皱设计增加立体感，腰间系银灰色织锦腰带，腰带绣有精致花纹并垫有珠饰点缀，颈部佩戴多层珍珠项链层叠垂坠至胸前，双手自然交叠藏于宽大袖口之中，脚穿白色绣花布鞋，整体造型温柔典雅，融合古风元素与甜美少女感。\n\n姿态要求（双手交叠自然下垂，站姿端庄含蓄）：\n第一格：正面全身站姿，人物面向镜头端正站立，双手交叠隐藏于袖中，展示交领领口层次、珍珠项链垂坠效果及长袍纹样细节\n第二格：正侧面全身站姿，头部微侧看向镜头一侧，站姿与第一格呼应，展示长袍肩部褶皱设计与袍身垂坠的侧面轮廓线条\n第三格：背面全身站姿，人物背对镜头，展示发型造型背面细节、长袍后背剪裁及腰带打结后的垂坠效果\n第四格：面部特写，聚焦五官妆容与红唇细节，眼神平视镜头带浅淡笑意，展现肌肤光泽与唇妆立体感\n第五格：头饰细节特写，聚焦粉色绢花发饰的层叠花瓣结构、珠光质感及水钻流苏坠饰的精致工艺\n\n整体风格：写实清新人像摄影质感，8K高清，纯白背景突出人物与服饰细节，提花面料纹样与刺绣细节清晰可见，光影自然柔和，人物姿态端庄中带有温婉气质，无夸张滤镜与过度美颜痕迹，画面中绝对不出现任何文字说明、标签或水印。",
+          "model": "rh:gpt-image-2.5-sunburst",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
             {
               "kind": "image",
-              "label": "粉衣女子三视图",
-              "name": "libtv-g8-i-fL1y91VrUO.png",
-              "url": "/api/assets/input/libtv-g8-i-fL1y91VrUO.png"
+              "from": "rh-node_1794323148470_rkhwymh",
+              "label": "粉衣女子·人脸参考"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794323148478_8ca1zkb",
+              "label": "粉衣女子·造型参考"
             }
           ],
-          "selected": false,
-          "status": "done",
-          "type": "source",
-          "width": 156,
-          "x": 236,
-          "y": 20
+          "results": [],
+          "activeResultIndex": 0,
+          "status": "idle",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794323146040_ml2hczf",
+            "model_code": "image-image-rhart-image-g-2.5-official-token-sunburst-edit",
+            "remote_status": "idle",
+            "remote_media_url": "",
+            "content_hash": "aa76557a18eba2b7",
+            "prompt_omitted_by_mcp": true
+          }
         },
         {
+          "id": "rh-node_1794323147154_rgfw7ef",
+          "type": "video",
+          "name": "视频成片",
+          "x": 319,
+          "y": 80,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "参考视频 @视频1  深度信息及镜头切换节奏，整体的音乐使用 @音频1  这一段音乐；\n\n @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图 （人物三视图）为蓝衣女子人物形象，@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图（人物三视图）为粉衣女子人物形象，人物特征以 @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图 @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为唯一标准，不可自行更改。\n\n分镜执行（动作/运镜/场景严格参照 @视频1  对应时间段，人物形象严格参照 @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图 @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图）：\n\n镜头 1 ｜ 0.0–3.2s（3.2s）空镜 · 两人入画驻足\n@视频1  对应画面， @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图  @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为人物， @图片1  为这一段场景\n景别/机位：中景，平视，固定机位\n画面：开场空镜展现彩池栈道，@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子从右侧走入、@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子跟上，两人停步转身对视\n\n镜头 2 ｜ 3.2–6.2s（3.0s）搭肩说笑\n@视频1  对应画面， @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图  @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为人物， @图片1  为这一段场景\n景别/机位：近景，平视，缓慢轻微前推\n画面：两人面对面，@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子抬手搭住@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子肩膀，@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子笑着抬手、握拳抬起与对方说笑；背景彩池树林虚化\n\n镜头 3 ｜ 6.2–12.0s（5.8s）举手机自拍 · 比耶理鬓\n@视频1  对应画面， @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图  @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为人物， @图片1  为这一段场景\n景别/机位：中景过渡到近景，模拟自拍视角逐步拉近\n画面：@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子拿出iPhone18手机递出，@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子接过伸长手臂举高自拍，两人靠紧；@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子比剪刀手、又帮@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子整理耳边发，凑近镜头换表情\n\n镜头 4 ｜ 12.0–14.6s（2.6s）放下手机 · 弯腰大笑收尾\n@视频1  对应画面， @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图  @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为人物， @图片1  为这一段场景\n景别/机位：中景，平视，固定机位\n画面：@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子放下手机垂在身侧，两人对视后同时弯腰大笑，再直起身相视而笑；背景完整重现彩池山林\n\n\n约束： @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图 @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图中的发色/服装颜色为固定值不可修改；禁止出现与 @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图 不符的第二种人物形象。",
+          "model": "rh:wan-3.0-prime",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "video",
+              "from": "rh-node_1794323148482_gqc9w74",
+              "label": "深度动作参考"
+            },
+            {
+              "kind": "audio",
+              "from": "rh-node_1794323148483_1br9svi",
+              "label": "背景音乐"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794323148500_es9ase4",
+              "label": "彩池栈道场景"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794323144961_7ninly1",
+              "label": "蓝衣女子三视图"
+            },
+            {
+              "kind": "image",
+              "from": "rh-node_1794323146040_ml2hczf",
+              "label": "粉衣女子三视图"
+            }
+          ],
+          "results": [],
           "activeResultIndex": 0,
+          "status": "idle",
           "error": "",
-          "height": 148,
-          "id": "g8-4-i-UOfe8Yz3CP",
-          "mediaKind": "image",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "node_1794323147154_rgfw7ef",
+            "model_code": "multimodal-video-alibaba-wan-3.0-prime-reference-to-video",
+            "remote_status": "idle",
+            "remote_media_url": "",
+            "content_hash": "e6d86f9f15495dff"
+          }
+        },
+        {
+          "id": "rh-node_1794323148464_5ys117y",
+          "type": "source",
           "name": "蓝衣女子·人脸参考",
+          "mediaKind": "image",
+          "x": 167,
+          "y": 617,
+          "width": 176,
+          "height": 200,
+          "selected": false,
           "refs": [],
           "results": [
             {
               "kind": "image",
               "label": "蓝衣女子·人脸参考",
-              "name": "libtv-g8-i-UOfe8Yz3CP.png",
-              "url": "/api/assets/input/libtv-g8-i-UOfe8Yz3CP.png"
+              "name": "43b1977f112c4c76ada52e7b27657edc.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/43b1977f112c4c76ada52e7b27657edc.png"
             }
           ],
-          "selected": false,
+          "activeResultIndex": 0,
           "status": "done",
-          "type": "source",
-          "width": 148,
-          "x": -259,
-          "y": -67
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794323148464_5ys117y",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/43b1977f112c4c76ada52e7b27657edc.png",
+            "content_hash": "0313e5c31042b194"
+          }
         },
         {
-          "activeResultIndex": 0,
-          "error": "",
-          "height": 148,
-          "id": "g8-5-i-iRKp0xoM2K",
-          "mediaKind": "image",
+          "id": "rh-node_1794323148468_i2bzsyj",
+          "type": "source",
           "name": "蓝衣女子·造型参考",
+          "mediaKind": "image",
+          "x": 438,
+          "y": 617,
+          "width": 176,
+          "height": 200,
+          "selected": false,
           "refs": [],
           "results": [
             {
               "kind": "image",
               "label": "蓝衣女子·造型参考",
-              "name": "libtv-g8-i-iRKp0xoM2K.png",
-              "url": "/api/assets/input/libtv-g8-i-iRKp0xoM2K.png"
+              "name": "008a255e624d4f66999db583ee78d32c.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/008a255e624d4f66999db583ee78d32c.png"
             }
           ],
-          "selected": false,
+          "activeResultIndex": 0,
           "status": "done",
-          "type": "source",
-          "width": 148,
-          "x": 224,
-          "y": 142
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794323148468_i2bzsyj",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/008a255e624d4f66999db583ee78d32c.png",
+            "content_hash": "f78009b805249414"
+          }
         },
         {
-          "activeResultIndex": 0,
-          "error": "",
-          "height": 148,
-          "id": "g8-6-i-tYhwELLcAj",
-          "mediaKind": "image",
+          "id": "rh-node_1794323148470_rkhwymh",
+          "type": "source",
           "name": "粉衣女子·人脸参考",
+          "mediaKind": "image",
+          "x": 708,
+          "y": 617,
+          "width": 176,
+          "height": 200,
+          "selected": false,
           "refs": [],
           "results": [
             {
               "kind": "image",
               "label": "粉衣女子·人脸参考",
-              "name": "libtv-g8-i-tYhwELLcAj.jpg",
-              "url": "/api/assets/input/libtv-g8-i-tYhwELLcAj.jpg"
+              "name": "30de417dfd0b40e78e079859aa76e095.jpg",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/30de417dfd0b40e78e079859aa76e095.jpg"
             }
           ],
-          "selected": false,
+          "activeResultIndex": 0,
           "status": "done",
-          "type": "source",
-          "width": 148,
-          "x": -306,
-          "y": 141
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794323148470_rkhwymh",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/30de417dfd0b40e78e079859aa76e095.jpg",
+            "content_hash": "26aeb47b0a561caa"
+          }
         },
         {
-          "activeResultIndex": 0,
-          "error": "",
-          "height": 148,
-          "id": "g8-7-i-Po2asqorTi",
-          "mediaKind": "image",
+          "id": "rh-node_1794323148478_8ca1zkb",
+          "type": "source",
           "name": "粉衣女子·造型参考",
+          "mediaKind": "image",
+          "x": 167,
+          "y": 917,
+          "width": 176,
+          "height": 200,
+          "selected": false,
           "refs": [],
           "results": [
             {
               "kind": "image",
               "label": "粉衣女子·造型参考",
-              "name": "libtv-g8-i-Po2asqorTi.png",
-              "url": "/api/assets/input/libtv-g8-i-Po2asqorTi.png"
+              "name": "642ca61aef994940b530925705c6202b.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/642ca61aef994940b530925705c6202b.png"
             }
           ],
-          "selected": false,
+          "activeResultIndex": 0,
           "status": "done",
-          "type": "source",
-          "width": 148,
-          "x": 403,
-          "y": 314
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794323148478_8ca1zkb",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/642ca61aef994940b530925705c6202b.png",
+            "content_hash": "b05dc773a5665b9d"
+          }
         },
         {
-          "activeResultIndex": 0,
-          "error": "",
-          "height": 148,
-          "id": "g8-8-v-rNDnSdyZJS",
-          "mediaKind": "video",
+          "id": "rh-node_1794323148482_gqc9w74",
+          "type": "source",
           "name": "深度动作参考",
+          "mediaKind": "video",
+          "x": 438,
+          "y": 917,
+          "width": 176,
+          "height": 200,
+          "selected": false,
           "refs": [],
           "results": [
             {
               "kind": "video",
               "label": "深度动作参考",
-              "name": "libtv-g8-v-rNDnSdyZJS.mp4",
-              "url": "/api/assets/input/libtv-g8-v-rNDnSdyZJS.mp4"
+              "name": "c7c74ac65041465fb69709326c6c5b81.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/c7c74ac65041465fb69709326c6c5b81.mp4"
             }
           ],
-          "selected": false,
+          "activeResultIndex": 0,
           "status": "done",
-          "type": "source",
-          "width": 148,
-          "x": 69,
-          "y": 142
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794323148482_gqc9w74",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/c7c74ac65041465fb69709326c6c5b81.mp4",
+            "content_hash": "9516ea2fc8dd00bd"
+          }
         },
         {
-          "activeResultIndex": 0,
-          "error": "",
-          "height": 100,
-          "id": "g8-9-a-wWI7V0LkrU",
-          "mediaKind": "audio",
+          "id": "rh-node_1794323148483_1br9svi",
+          "type": "source",
           "name": "背景音乐",
+          "mediaKind": "audio",
+          "x": 708,
+          "y": 917,
+          "width": 176,
+          "height": 112,
+          "selected": false,
           "refs": [],
           "results": [
             {
               "kind": "audio",
               "label": "背景音乐",
-              "name": "libtv-g8-a-wWI7V0LkrU.mp3",
-              "url": "/api/assets/input/libtv-g8-a-wWI7V0LkrU.mp3"
+              "name": "e3c53708d7e4422d9560861f20413c39.mp3",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/e3c53708d7e4422d9560861f20413c39.mp3"
             }
           ],
-          "selected": false,
+          "activeResultIndex": 0,
           "status": "done",
-          "type": "source",
-          "width": 156,
-          "x": 224,
-          "y": 318
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1794323148483_1br9svi",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/e3c53708d7e4422d9560861f20413c39.mp3",
+            "content_hash": "e56afdd2ac3e4137"
+          }
         },
         {
-          "activeResultIndex": 0,
-          "error": "",
-          "height": 198,
-          "id": "g8-10-i-c7xlYBxm6b",
-          "mediaKind": "image",
+          "id": "rh-node_1794323148500_es9ase4",
+          "type": "source",
           "name": "彩池栈道场景",
+          "mediaKind": "image",
+          "x": 167,
+          "y": 1180,
+          "width": 176,
+          "height": 200,
+          "selected": false,
           "refs": [],
           "results": [
             {
               "kind": "image",
               "label": "彩池栈道场景",
-              "name": "libtv-g8-i-c7xlYBxm6b.png",
-              "url": "/api/assets/input/libtv-g8-i-c7xlYBxm6b.png"
+              "name": "c9cc915b77404eef911c28dfc0cd31ee.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/c9cc915b77404eef911c28dfc0cd31ee.png"
             }
           ],
-          "selected": false,
+          "activeResultIndex": 0,
           "status": "done",
-          "type": "source",
-          "width": 148,
-          "x": -102,
-          "y": 143
-        },
-        {
-          "activeResultIndex": 1,
-          "aspect": "9:16",
-          "batchCount": 1,
-          "duration": 15,
           "error": "",
-          "generateAudio": true,
-          "height": 290,
-          "id": "g8-3-v-WKruDQL83A",
-          "localMedia": [],
-          "model": "rh:seedance-2.5-flash",
-          "name": "视频成片",
-          "needsUpdate": false,
-          "prompt": "参考视频 @视频1  深度信息及镜头切换节奏，整体的音乐使用 @音频1  这一段音乐；\n\n @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图 （人物三视图）为蓝衣女子人物形象，@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图（人物三视图）为粉衣女子人物形象，人物特征以 @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图 @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为唯一标准，不可自行更改。\n\n分镜执行（动作/运镜/场景严格参照 @视频1  对应时间段，人物形象严格参照 @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图 @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图）：\n\n镜头 1 ｜ 0.0–3.2s（3.2s）空镜 · 两人入画驻足\n@视频1  对应画面， @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图  @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为人物， @图片1  为这一段场景\n景别/机位：中景，平视，固定机位\n画面：开场空镜展现彩池栈道，@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子从右侧走入、@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子跟上，两人停步转身对视\n\n镜头 2 ｜ 3.2–6.2s（3.0s）搭肩说笑\n@视频1  对应画面， @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图  @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为人物， @图片1  为这一段场景\n景别/机位：近景，平视，缓慢轻微前推\n画面：两人面对面，@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子抬手搭住@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子肩膀，@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子笑着抬手、握拳抬起与对方说笑；背景彩池树林虚化\n\n镜头 3 ｜ 6.2–12.0s（5.8s）举手机自拍 · 比耶理鬓\n@视频1  对应画面， @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图  @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为人物， @图片1  为这一段场景\n景别/机位：中景过渡到近景，模拟自拍视角逐步拉近\n画面：@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子拿出iPhone18手机递出，@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子接过伸长手臂举高自拍，两人靠紧；@图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图蓝衣女子比剪刀手、又帮@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子整理耳边发，凑近镜头换表情\n\n镜头 4 ｜ 12.0–14.6s（2.6s）放下手机 · 弯腰大笑收尾\n@视频1  对应画面， @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图  @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图为人物， @图片1  为这一段场景\n景别/机位：中景，平视，固定机位\n画面：@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图粉衣女子放下手机垂在身侧，两人对视后同时弯腰大笑，再直起身相视而笑；背景完整重现彩池山林\n\n\n约束： @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图 @图片3 「粉衣女子三视图」节点输出的五宫格人物参考图中的发色/服装颜色为固定值不可修改；禁止出现与 @图片2 「蓝衣女子三视图」节点输出的五宫格人物参考图@图片3 「粉衣女子三视图」节点输出的五宫格人物参考图 不符的第二种人物形象。",
-          "quality": "standard",
-          "refs": [
-            {
-              "from": "g8-10-i-c7xlYBxm6b",
-              "kind": "image",
-              "label": "彩池栈道场景"
-            },
-            {
-              "from": "g8-1-i-0oPpBFrKoR",
-              "kind": "image",
-              "label": "蓝衣女子三视图"
-            },
-            {
-              "from": "g8-2-i-fL1y91VrUO",
-              "kind": "image",
-              "label": "粉衣女子三视图"
-            },
-            {
-              "from": "g8-8-v-rNDnSdyZJS",
-              "kind": "video",
-              "label": "深度动作参考"
-            },
-            {
-              "from": "g8-9-a-wWI7V0LkrU",
-              "kind": "audio",
-              "label": "背景音乐"
-            }
-          ],
-          "resolution": "720p",
-          "results": [
-            {
-              "kind": "text",
-              "label": "RunningHub 任务 2125493492884320257",
-              "text": "{\n  \"provider\": \"runninghub\",\n  \"task_id\": \"2125493492884320257\",\n  \"model\": \"bytedance/seedance-2.5-flash (RunningHub)\",\n  \"mode\": \"omni\",\n  \"resolution\": \"720p\",\n  \"duration\": 15,\n  \"aspect\": \"9:16\",\n  \"realPersonMode\": true,\n  \"remote_url\": \"https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/90ee74089409a18d9e5b7ee558255424/output/5121d228-cbe2-4bb7-a4e2-649a5f89bfe9.mp4\"\n}"
-            },
-            {
-              "kind": "video",
-              "label": "bytedance/seedance-2.5-flash (RunningHub) · 720p 15s",
-              "name": "rh-2884320257-a3b7df.mp4",
-              "path": "C:\\pandy\\github\\美图专用-matrix\\rh-canvas-cli\\data\\outputs\\videos\\rh-2884320257-a3b7df.mp4",
-              "url": "/api/outputs/videos/rh-2884320257-a3b7df.mp4"
-            }
-          ],
-          "selected": false,
-          "staleReason": "",
-          "status": "done",
-          "stylePreset": "古风奇幻",
-          "type": "video",
-          "videoMode": "omni",
-          "width": 210,
-          "x": 584,
-          "y": 140
+          "rhtv": {
+            "node_key": "node_1794323148500_es9ase4",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/a9c68a3afadff09e6aa7cc91906a6ab9/uploads/2026-11-10/c9cc915b77404eef911c28dfc0cd31ee.png",
+            "content_hash": "bd97d8e554acd298"
+          }
         }
       ],
-      "seq": 12,
+      "seq": 11,
       "viewport": {
-        "x": 318.70509998310786,
-        "y": 272.04829306613817,
-        "z": 1.17
+        "x": 40,
+        "y": 40,
+        "z": 0.72
       }
     }
   },
@@ -304,7 +374,7 @@
       {
         "key": "loadimage",
         "label": "蓝衣女子·人脸参考",
-        "node_id": "g8-4-i-UOfe8Yz3CP",
+        "node_id": "rh-node_1794323148464_5ys117y",
         "kind": "image",
         "required": true
       }
@@ -313,9 +383,34 @@
       {
         "key": "save_video",
         "label": "视频成片",
-        "node_id": "g8-3-v-WKruDQL83A",
+        "node_id": "rh-node_1794323147154_rgfw7ef",
         "kind": "video"
       }
     ]
+  },
+  "cover": "https://rh-canvas-files.xiaoyaoyou.com/default/default_cover.png",
+  "rhtv_binding": {
+    "canvas_id": "2122263333669646337",
+    "canvas_name": "LibTV 复刻 · Group 8 精简版",
+    "space": "personal",
+    "remote_view_version": "view_cc452adbfe755b55cead8220984318a1efa708a90fbb40c82164aeff3a4355cd",
+    "remote_updated_at": "1794821983144",
+    "local_synced_at": "2026-12-03T07:58:56.435153+00:00",
+    "sync_status": "synced",
+    "node_count": 10,
+    "edge_count": 9,
+    "node_map": {
+      "node_1794323144961_7ninly1": "rh-node_1794323144961_7ninly1",
+      "node_1794323146040_ml2hczf": "rh-node_1794323146040_ml2hczf",
+      "node_1794323147154_rgfw7ef": "rh-node_1794323147154_rgfw7ef",
+      "node_1794323148464_5ys117y": "rh-node_1794323148464_5ys117y",
+      "node_1794323148468_i2bzsyj": "rh-node_1794323148468_i2bzsyj",
+      "node_1794323148470_rkhwymh": "rh-node_1794323148470_rkhwymh",
+      "node_1794323148478_8ca1zkb": "rh-node_1794323148478_8ca1zkb",
+      "node_1794323148482_gqc9w74": "rh-node_1794323148482_gqc9w74",
+      "node_1794323148483_1br9svi": "rh-node_1794323148483_1br9svi",
+      "node_1794323148500_es9ase4": "rh-node_1794323148500_es9ase4"
+    },
+    "remote_order": 27
   }
 }

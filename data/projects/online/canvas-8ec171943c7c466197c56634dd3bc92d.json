@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "id": "canvas-8ec171943c7c466197c56634dd3bc92d",
+  "name": "模版18装逼的人",
+  "stage": "online",
+  "created_at": "2026-12-03T07:34:36.444128+00:00",
+  "updated_at": "2026-12-01T05:49:33.375000+00:00",
+  "node_count": 6,
+  "snapshot": {
+    "format": "rh-canvas",
+    "version": 1,
+    "exportedAt": "2026-12-03T07:58:42.871726+00:00",
+    "schemaVersion": 1,
+    "canvas": {
+      "cards": [
+        {
+          "id": "rh-node_1796102586165_lej15ta",
+          "type": "source",
+          "name": "23.mp4",
+          "mediaKind": "video",
+          "x": 80,
+          "y": 453,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "video",
+              "label": "23.mp4",
+              "name": "e0f3f160067e4c82a961c5766772cdb8.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/e0f3f160067e4c82a961c5766772cdb8.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796102586165_lej15ta",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/e0f3f160067e4c82a961c5766772cdb8.mp4",
+            "content_hash": "285e0e7ae15a15aa"
+          }
+        },
+        {
+          "id": "rh-node_1796102964869_v2o9g96",
+          "type": "source",
+          "name": "hf_20261104_043232_331c2f3e-9982-4bd7-bf05-80ad7cbdb791",
+          "mediaKind": "image",
+          "x": 228,
+          "y": 80,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "image",
+              "label": "hf_20261104_043232_331c2f3e-9982-4bd7-bf05-80ad7cbdb791",
+              "name": "7249176d3d66407caba61cfcbf3833ec.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/7249176d3d66407caba61cfcbf3833ec.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796102964869_v2o9g96",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/7249176d3d66407caba61cfcbf3833ec.png",
+            "content_hash": "4a7a3c473046d008"
+          }
+        },
+        {
+          "id": "rh-node_1796102992073_u5ac67x",
+          "type": "image",
+          "name": "图片",
+          "x": 529,
+          "y": 280,
+          "width": 280,
+          "height": 240,
+          "selected": false,
+          "prompt": "严格参考我上传的图片中的人物,生成一张横向排列的人物三视图设定图,画面从左到右依次为三个并列的视图:\n\n【左侧|背面全景】人物背面全身镜头,画面从颈部以下开始取景,不出现头部和脸部,完整展示背部的服装版型、肩带/领口后侧、背部剪裁、腰线、下装、鞋子,以及头发垂落在肩背上的状态和包带等背面可见的配饰细节。人物站姿自然笔直,双臂自然下垂。\n\n【中间|正面全景】人物正面全身镜头,画面从颈部以下开始取景,不出现头部和脸部,完整展示正面的服装款式、面料花纹与质感、项链等配饰、腰线、下装、鞋子。人物站姿自然笔直,双臂自然下垂,与左侧背面视图的比例、站位、高度、地面基线完全一致。\n\n【右侧|正面脸部特写】人物正面脸部与肩颈特写,正对镜头,表情自然平静,完整展示五官、发型、耳饰、妆容、颈部与锁骨。\n\n整体要求:\n1. 人物一致性:三个视图必须是同一个人,严格保持参考图中人物的五官、发型发色、妆容、服装、配饰、体型比例完全一致,不得改变人物特征。背面未显示的细节按照参考图的服装设计合理推演,并保持款式统一。\n2. 皮肤:皮肤白皙透亮,通透干净,肤质细腻自然,保留真实皮肤质感,不要塑料磨皮感,不要过度美颜。\n3. 灯光:专业摄影棚柔光布光,光线均匀明亮,正面柔和主光加补光,脸部干净无阴影,无鼻影、无眼窝暗影、无脖颈投影,人物身上无明显硬阴影。\n4. 背景:纯净的浅灰色无缝背景,三个视图背景完全统一,无任何杂物、地面纹理和环境元素。\n5. 构图:三个视图等高对齐、水平并排、间距均匀,全景视图的人物比例一致,画面干净整洁,类似服装设计与角色设定的标准展示板。\n6. 画质:写实摄影风格,电影级画面质感,8K超高清,细节锐利,大景深,色彩自然真实,面料纹理清晰。\n\n不要文字、不要标注、不要水印、不要边框、不要字幕。",
+          "model": "rh:gpt-image-2.6-sunburst",
+          "aspect": "16:9",
+          "resolution": "2K",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796102964869_v2o9g96",
+              "label": "hf_20261104_043232_331c2f3e-9982-4bd7-bf05-80ad7cbdb791"
+            }
+          ],
+          "results": [
+            {
+              "kind": "image",
+              "label": "RH 云端产物 #1",
+              "name": "6b9e0d1d-9884-44af-85b6-57ade843a35e.png",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/6b9e0d1d-9884-44af-85b6-57ade843a35e.png"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796102992073_u5ac67x",
+            "model_code": "image-image-rhart-image-g-2.6-official-token-sunburst-edit",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/6b9e0d1d-9884-44af-85b6-57ade843a35e.png",
+            "content_hash": "f49a941723df2bb0",
+            "prompt_omitted_by_mcp": true
+          }
+        },
+        {
+          "id": "rh-node_1796103691611_thbcw92",
+          "type": "source",
+          "name": "深度11.mp4",
+          "mediaKind": "video",
+          "x": 352,
+          "y": 474,
+          "width": 176,
+          "height": 200,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "video",
+              "label": "深度11.mp4",
+              "name": "0138d95769ac45d5a3049a430f8e167d.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/0138d95769ac45d5a3049a430f8e167d.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796103691611_thbcw92",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/0138d95769ac45d5a3049a430f8e167d.mp4",
+            "content_hash": "07ac648710b35003"
+          }
+        },
+        {
+          "id": "rh-node_1796103802014_aussbt3",
+          "type": "source",
+          "name": "背景音乐1",
+          "mediaKind": "audio",
+          "x": 352,
+          "y": 951,
+          "width": 176,
+          "height": 112,
+          "selected": false,
+          "refs": [],
+          "results": [
+            {
+              "kind": "audio",
+              "label": "背景音乐1",
+              "name": "993088f4218e47c594a5b8081f7044f2.mp3",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/993088f4218e47c594a5b8081f7044f2.mp3"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "rhtv": {
+            "node_key": "node_1796103802014_aussbt3",
+            "model_code": "",
+            "remote_status": "idle",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/uploads/2026-12-01/993088f4218e47c594a5b8081f7044f2.mp3",
+            "content_hash": "d4df4db73c642762"
+          }
+        },
+        {
+          "id": "rh-node_1796103849770_0q3bptv",
+          "type": "video",
+          "name": "视频",
+          "x": 793,
+          "y": 341,
+          "width": 250,
+          "height": 290,
+          "selected": false,
+          "prompt": "参考视频@视频1 深度信息及镜头切换节奏，整体的音乐使用@音频1 这一段音乐；\n\n@图片1 （人物三视图）为人物形象，@图片2为狗狗的形象，人物特征以@图片1 为唯一标准，不可自行更改，发色/发型/服装颜色为固定值不可修改。\n\n分镜执行（动作/运镜/场景严格参照@视频1 对应时间段，人物形象严格参照 @图片1 ）：\n\n题材与基调：先锋潮流时尚短片 / AIGC 概念视觉大片。整体色调极度克制高级，采用低饱和度的**暖米灰（Greige / 大地色系）**作为主视觉基调，搭配轻微的胶片柔焦与颗粒感，营造出冷峻、神秘、略带未来主义的先锋质感。\n\n主体人物与穿搭：\n人物形象和穿搭为@图片1 。\n\n场景环境：极简无影灰白摄影棚，在多个镜头中置入一块极具辨识度的巨型竖向白色发光灯箱作为背景，形成强烈的明暗对比与高级秀场仪式感。\n\n镜头 1｜00:00 - 00:01（正面全景缓慢推进：冷峻立姿开场）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：正面平视全景，缓慢平滑前推（Push-in）至中全景。\n\n动作分解：模特置身于纯净的暖米灰色虚空背景中，双臂自然垂直贴于体侧，笔直站立一动不动，直视镜头；画面带有柔和的微虚焦与轻微胶片暗角边框，奠定克制、肃穆的开场氛围。\n\n镜头 2｜00:02 - 00:03（正面灯箱全景：自信T台步前移）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：正面平视全景，背景切入一块高亮的巨型白色竖向矩形灯箱。\n\n动作分解：模特从灯箱前大步迎面走来，步伐沉稳有力，迈步产生自然的动态模糊，展现极具气场的街头走秀姿态。\n\n镜头 3｜00:04 - 00:06（极低角度广角仰拍：超现实“多维分身”爆发）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：贴地极低机位超广角仰拍（蚁视视角），双脚鞋底与腿占据画面下半部分，形成极强的透视压迫感。\n\n逐秒动态分解：\n00:04（静止俯视）：模特双手插兜里，巍然屹立在镜头上方，冷冷地低头俯视镜头，上方留出大面积米灰色天空/留白。\n\n00:05（分身炸裂）：随着重鼓点落下，主体保持静止不动，而五个身穿同款服饰的模特分身突然从他肩背与头顶后方呈放射状炸裂涌出，在空中摆出飞踢、冲拳、腾跃等极具张力的动态姿势。\n\n00:06（分身扩张）：空中分身进一步向画框边缘扩张飞散（左上角分身甚至将鞋底直踢向镜头），与前景静止的本体形成极具超现实冲击力的视觉奇观。\n\n镜头 4｜00:07（灯箱侧身全景：动态抓拍定格）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：利落切回白色竖向灯箱背景，采用纯侧面全身构图。\n\n动作分解：模特朝画面右侧迈步行走，神态冷峻地侧目平视前方，干净利落地展示服装的侧面廓形与剪裁。\n\n镜头 5｜00:08（极低角度广角仰拍：凌空探手抓镜）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：再次切回贴地超广角仰拍。\n\n动作分解：模特双脚大步跨立/凌空跃于镜头上方，两只硕大的鞋底占据画面底部左右两侧，同时身体前倾、左手五指张开朝向镜头斜下方猛然伸出，充满街头嘻哈的侵略性与互动感。\n\n镜头 6｜00:09（灯箱正面全景：极简对称定格）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：快速闪切回白色巨型灯箱前的正面绝对对称全身镜头。\n\n动作分解：画面瞬间恢复极致的锐利与静止，模特双臂垂立、笔直定格在灯箱正中央，与前后的剧烈运动形成强烈的“动静反差”呼吸感。\n\n镜头 7｜00:10（慢门动态模糊闪切：凌空横扫转场）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：中全景高强度动态模糊镜头。\n\n动作分解：模特在纯色背景前大幅度腾空跃起、肢体舒展横扫过画面，刻意拉长的拖影与动态模糊将人物化作极具速度感的抽象色块，充当节奏加速器与视觉转场。\n\n镜头 8｜00:11（极低角度广角仰拍：橙红色温闪烁冲击）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：极低机位广角仰拍，视角穿过模特大八字分开的双腿直望向上方。\n\n动作分解：画面突然闪过一层高饱和度的暖橙红/珊瑚色调滤镜，打破全片冷静的大地灰调，模特双手插兜居高临下俯视镜头，形成强烈的视觉刺激点。\n\n镜头 9｜00:12 - 00:13（极低角度广角仰拍：腾空跃起与“一脚踩镜”）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：恢复冷米灰色调的贴地仰拍视角。\n\n逐秒动态分解：\n00:12：模特身体高高跃起悬浮在镜头正上方，俯身低头看向镜头，双脚鞋底极具压迫感地悬于画面前景两侧。\n\n00:13：他顺势将右脚猛地朝镜头方向直踹/踩下，鞋底迅速放大并充满重度失焦模糊，遮挡前景制造出极具冲击力的视觉撞击感。\n\n镜头 10｜00:14 - 00:15（胸部以上近景特写：人流穿梭与冷峻收尾）\n@视频1 对应画面，@图片1 为人物形象\n景别与机位：镜头在踩镜冲击后骤然切入平视面部与肩部近景特写，画面极为清晰锐利。\n\n逐秒动态分解：\n00:14（时光流逝感）：模特如雕塑般稳稳定格在前景，而他身后的背景中，数个戴着黑色礼帽与深色大衣的人影以极快的横向拖影（慢门长曝光动态模糊效果）疾驰掠过，凸显出他超然物外的孤独感与主角光环。\n\n00:15（纯粹定格）：身后穿梭的黑影瞬间清空，回归纯净的暖米灰背景，镜头极轻微地贴近定格在模特佩戴墨镜、冷漠深邃的正脸特写上，全片干脆收尾。\n\n约束：@图片1 中的发色/发型/服装颜色为固定值不可修改；禁止出现与@图片1 不符的第二种人物形象。",
+          "model": "rh:seedance-2.5-flash",
+          "aspect": "9:16",
+          "resolution": "720p",
+          "refs": [
+            {
+              "kind": "image",
+              "from": "rh-node_1796102992073_u5ac67x",
+              "label": "图片"
+            },
+            {
+              "kind": "video",
+              "from": "rh-node_1796103691611_thbcw92",
+              "label": "深度11.mp4"
+            },
+            {
+              "kind": "audio",
+              "from": "rh-node_1796103802014_aussbt3",
+              "label": "背景音乐1"
+            }
+          ],
+          "results": [
+            {
+              "kind": "video",
+              "label": "RH 云端产物 #1",
+              "name": "757b8d92-c0b6-4c76-a183-00d61283b81e.mp4",
+              "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/757b8d92-c0b6-4c76-a183-00d61283b81e.mp4"
+            }
+          ],
+          "activeResultIndex": 0,
+          "status": "done",
+          "error": "",
+          "duration": 15,
+          "videoMode": "omni",
+          "generateAudio": true,
+          "quality": "standard",
+          "batchCount": 1,
+          "localMedia": [],
+          "rhtv": {
+            "node_key": "node_1796103849770_0q3bptv",
+            "model_code": "multimodal-video-seedance-2.5-flash-token",
+            "remote_status": "finished",
+            "remote_media_url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/757b8d92-c0b6-4c76-a183-00d61283b81e.mp4",
+            "content_hash": "465debc2d4b15abd",
+            "prompt_omitted_by_mcp": true
+          }
+        }
+      ],
+      "seq": 7,
+      "viewport": {
+        "x": 40,
+        "y": 40,
+        "z": 0.72
+      }
+    }
+  },
+  "cover": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/757b8d92-c0b6-4c76-a183-00d61283b81e.mp4",
+  "rhtv_binding": {
+    "canvas_id": "2127634036031938562",
+    "canvas_name": "模版18装逼的人",
+    "space": "personal",
+    "remote_view_version": "view_3c213313da78b3778c7fb89bdbdd5c906d9b3ce10ca07c6adeaead1109f5a552",
+    "remote_updated_at": "1796104173375",
+    "local_synced_at": "2026-12-03T07:58:42.871726+00:00",
+    "sync_status": "synced",
+    "node_count": 6,
+    "edge_count": 4,
+    "node_map": {
+      "node_1796102586165_lej15ta": "rh-node_1796102586165_lej15ta",
+      "node_1796102964869_v2o9g96": "rh-node_1796102964869_v2o9g96",
+      "node_1796102992073_u5ac67x": "rh-node_1796102992073_u5ac67x",
+      "node_1796103691611_thbcw92": "rh-node_1796103691611_thbcw92",
+      "node_1796103802014_aussbt3": "rh-node_1796103802014_aussbt3",
+      "node_1796103849770_0q3bptv": "rh-node_1796103849770_0q3bptv"
+    },
+    "remote_order": 18
+  },
+  "app_config": {
+    "enabled": true,
+    "app_id": "app-8ec17194",
+    "description": "",
+    "inputs": [
+      {
+        "key": "loadimage",
+        "label": "hf_20261104_043232_331c2f3e-9982-4bd7-bf05-80ad7cbdb791",
+        "node_id": "rh-node_1796102964869_v2o9g96",
+        "kind": "image",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "save_video",
+        "label": "视频",
+        "node_id": "rh-node_1796103849770_0q3bptv",
+        "kind": "video"
+      }
+    ]
+  }
+}
