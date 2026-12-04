@@ -20,7 +20,7 @@ import requests
 OFFICIAL_NODE = r"C:\Users\GL\.runninghub-canvas\runtimes\node-v24.22.1-win-x64\node.exe"
 OFFICIAL_MCP_SCRIPT = r"C:\Users\GL\.runninghub-canvas\bin\rhtv-plugin-mcp.mjs"
 EXPECTED_VIKING_USER_ID = "1909412049862942722"
-DEFAULT_BRIDGE_URL = "http://127.0.0.1:3789"
+DEFAULT_BRIDGE_URL = ""
 
 
 def resolve_mcp_runtime() -> tuple[str | None, str | None, list[str]]:
@@ -653,24 +653,125 @@ class RhtvMcpClient:
 
     # ------------------------------------------------------------ Account / Health
 
-    def test_connection(self) -> dict[str, Any]:
+    def get_account(self) -> dict[str, Any]:
+        node_bin, mcp_script, _ = resolve_mcp_runtime()
+        runtime_ready = bool(node_bin and mcp_script) or self._bridge_is_alive()
+        if not runtime_ready:
+            return {
+                "success": True,
+                "runtime_ready": False,
+                "logged_in": False,
+                "user_id": "",
+                "site": "cn",
+                "message": "当前服务端未安装官方 RHTV MCP 运行时（~/.runninghub-canvas/bin/rhtv-plugin-mcp.mjs）",
+            }
         res = self.call_tool("canvas_account", {}, timeout_sec=20.0)
         if res["is_error"]:
-            raise RuntimeError(f"RHTV MCP 校验失败：{self._error_msg(res, '未登录或会话失效')}")
+            return {
+                "success": True,
+                "runtime_ready": True,
+                "logged_in": False,
+                "user_id": "",
+                "site": "cn",
+                "message": self._error_msg(res, "尚未登录 RunningHub 账号"),
+            }
         data = _unwrap_mcp_payload(res["parsed"]) or {}
         actor = data.get("actor") if isinstance(data, dict) else {}
         uid = str((actor or {}).get("userId") or "")
         site = str(data.get("site") or "cn")
-        is_viking = uid == EXPECTED_VIKING_USER_ID
-        warn = "" if is_viking else f"（注意：当前登录 UserID={uid}，非默认 Viking 账号 {EXPECTED_VIKING_USER_ID}）"
+        return {
+            "success": True,
+            "runtime_ready": True,
+            "logged_in": bool(uid),
+            "transport": res["transport"],
+            "user_id": uid,
+            "site": site,
+            "account": data,
+            "message": f"已登录 RunningHub（UID: {uid} · 站点 {site}）" if uid else "尚未登录 RunningHub 账号",
+        }
+
+    def start_auth(self, *, force_switch: bool = False) -> dict[str, Any]:
+        if force_switch:
+            try:
+                self.logout()
+            except Exception:
+                pass
+        res = self.call_tool("canvas_auth_start", {}, timeout_sec=25.0)
+        if res["is_error"]:
+            msg = self._error_msg(res, "发起授权失败")
+            if "LOGOUT_REQUIRED" in msg.upper() or "已有授权" in msg:
+                self.logout()
+                res = self.call_tool("canvas_auth_start", {}, timeout_sec=25.0)
+        if res["is_error"]:
+            raise RuntimeError(self._error_msg(res, "发起 RunningHub 授权失败"))
+        data = _unwrap_mcp_payload(res["parsed"]) or {}
+        auth_id = str(data.get("authorizationId") or data.get("authorization_id") or "").strip()
+        uri = str(
+            data.get("verificationUriComplete")
+            or data.get("verificationUri")
+            or data.get("authorizationUrl")
+            or data.get("url")
+            or ""
+        ).strip()
+        interval_sec = int(data.get("intervalSeconds") or data.get("interval") or 3)
+        return {
+            "success": True,
+            "authorization_id": auth_id,
+            "verification_uri": uri,
+            "interval_sec": max(3, interval_sec),
+            "expires_at": data.get("expiresAt"),
+            "raw": data,
+        }
+
+    def check_auth_status(self, authorization_id: str) -> dict[str, Any]:
+        aid = str(authorization_id or "").strip()
+        if not aid:
+            raise ValueError("缺少 authorization_id")
+        res = self.call_tool("canvas_auth_status", {"authorizationId": aid}, timeout_sec=20.0)
+        if res["is_error"]:
+            raise RuntimeError(self._error_msg(res, "查询授权状态失败"))
+        data = _unwrap_mcp_payload(res["parsed"]) or {}
+        raw_status = str(data.get("status") or data.get("state") or "PENDING").upper()
+        approved = raw_status in ("APPROVED", "AUTHORIZED", "SUCCEEDED", "SUCCESS", "COMPLETED", "DONE")
+        expired = raw_status in ("EXPIRED", "TIMEOUT", "DENIED", "REJECTED", "CANCELED", "CANCELLED", "FAILED")
+        account_info: dict[str, Any] | None = None
+        if approved:
+            try:
+                account_info = self.get_account()
+            except Exception:
+                account_info = None
+        return {
+            "success": True,
+            "status": "APPROVED" if approved else ("EXPIRED" if expired else "PENDING"),
+            "raw_status": raw_status,
+            "account": account_info,
+            "raw": data,
+        }
+
+    def logout(self) -> dict[str, Any]:
+        res = self.call_tool("canvas_logout", {}, timeout_sec=20.0)
+        self._close_stdio()
+        if res["is_error"]:
+            msg = self._error_msg(res, "")
+            if "AUTH_REQUIRED" not in msg.upper() and "未登录" not in msg:
+                raise RuntimeError(f"退出登录失败：{msg}")
+        return {"success": True, "logged_in": False, "message": "已退出 RunningHub 登录"}
+
+    def test_connection(self) -> dict[str, Any]:
+        res = self.call_tool("canvas_account", {}, timeout_sec=20.0)
+        if res["is_error"]:
+            raise RuntimeError(f"RHTV MCP 未登录或会话失效：{self._error_msg(res, '请先点击登录 RunningHub 账号')}")
+        data = _unwrap_mcp_payload(res["parsed"]) or {}
+        actor = data.get("actor") if isinstance(data, dict) else {}
+        uid = str((actor or {}).get("userId") or "")
+        site = str(data.get("site") or "cn")
         return {
             "success": True,
             "transport": res["transport"],
             "user_id": uid,
             "site": site,
-            "is_expected_viking": is_viking,
             "account": data,
-            "message": f"RHTV MCP 已就绪（{'Viking 刘导 ' if is_viking else ''}UID: {uid} · 站点 {site} · {res['transport']}）{warn}",
+            "message": f"RHTV MCP 已就绪（UID: {uid} · 站点 {site} · 直连 {res['transport']}）",
         }
 
     # ------------------------------------------------------------ List & Fetch Graphs

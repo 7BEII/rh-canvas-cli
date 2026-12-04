@@ -20,7 +20,7 @@ class SettingsStore:
         return {
             "video_provider": "runninghub",
             "rhtv_mcp_enabled": True,
-            "rhtv_mcp_bridge_url": "http://127.0.0.1:3789",
+            "rhtv_mcp_bridge_url": "",
             "canvas_run_mode": "mcp",
             "mcp_fallback_to_api": False,
             "api_fallback_order": ["runninghub", "tensor", "ark"],

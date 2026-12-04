@@ -183,17 +183,66 @@ export const apiClient = {
     });
   },
 
-  testRhtvMcpConnection(payload?: { rhtv_mcp_bridge_url?: string }) {
+  testRhtvMcpConnection() {
     return request<{
       success: boolean;
       message: string;
       transport?: string;
       user_id?: string;
       site?: string;
-      is_expected_viking?: boolean;
     }>('/rhtv/test', {
       method: 'POST',
-      body: JSON.stringify(payload || {}),
+      body: JSON.stringify({}),
+    });
+  },
+
+  getRhtvAccount() {
+    return request<{
+      success: boolean;
+      runtime_ready: boolean;
+      logged_in: boolean;
+      user_id: string;
+      site: string;
+      transport?: string;
+      message: string;
+    }>('/rhtv/auth/account');
+  },
+
+  startRhtvAuth(forceSwitch = false) {
+    return request<{
+      success: boolean;
+      authorization_id: string;
+      verification_uri: string;
+      interval_sec: number;
+      expires_at?: string;
+    }>('/rhtv/auth/start', {
+      method: 'POST',
+      body: JSON.stringify({ force_switch: forceSwitch }),
+    });
+  },
+
+  getRhtvAuthStatus(authorizationId: string) {
+    return request<{
+      success: boolean;
+      status: 'PENDING' | 'APPROVED' | 'EXPIRED';
+      raw_status: string;
+      account?: {
+        logged_in: boolean;
+        user_id: string;
+        site: string;
+        message: string;
+      } | null;
+    }>(`/rhtv/auth/status?authorization_id=${encodeURIComponent(authorizationId)}`);
+  },
+
+  logoutRhtvAuth() {
+    return request<{
+      success: boolean;
+      logged_in: boolean;
+      message: string;
+    }>('/rhtv/auth/logout', {
+      method: 'POST',
+      body: JSON.stringify({}),
     });
   },
 

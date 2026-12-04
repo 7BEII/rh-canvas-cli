@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { X, Save, CheckCircle2, Loader2, Sparkles, Download, Upload } from 'lucide-vue-next';
 import { apiClient } from '@/api/client';
 import { useCanvasStore } from '@/stores/canvas';
@@ -19,8 +19,11 @@ const testingTensor = ref(false);
 const testingMcp = ref(false);
 const provider = ref<'runninghub' | 'ark' | 'tensor'>('runninghub');
 const rhtvMcpEnabled = ref(true);
-const rhtvMcpBridgeUrl = ref('http://127.0.0.1:3789');
 const canvasRunMode = ref<'mcp' | 'api'>('mcp');
+const rhAccount = ref<{ runtime_ready: boolean; logged_in: boolean; user_id: string; site: string; message: string } | null>(null);
+const rhAuthPending = ref<{ authorization_id: string; verification_uri: string } | null>(null);
+const rhAuthBusy = ref(false);
+let rhAuthPollTimer: ReturnType<typeof setInterval> | null = null;
 const rhApiKey = ref('');
 const arkApiKey = ref('');
 const volcAk = ref('');
@@ -49,7 +52,6 @@ async function loadFromBackend() {
   const res = await apiClient.getConfig();
   provider.value = (res.config.video_provider as 'runninghub' | 'ark' | 'tensor') || 'runninghub';
   rhtvMcpEnabled.value = res.config.rhtv_mcp_enabled !== false;
-  rhtvMcpBridgeUrl.value = res.config.rhtv_mcp_bridge_url || 'http://127.0.0.1:3789';
   const rawRm = String(res.config.canvas_run_mode || 'mcp').toLowerCase();
   canvasRunMode.value = rawRm === 'api' || rawRm === 'api_only' ? 'api' : 'mcp';
   rhApiKey.value = res.config.runninghub_api_key || '';
@@ -60,12 +62,101 @@ async function loadFromBackend() {
   tensorBaseUrl.value = res.config.tensor_base_url || 'https://openapi.tensorart.me/canvas-openapi';
 }
 
+function stopRhAuthPolling() {
+  if (rhAuthPollTimer) {
+    clearInterval(rhAuthPollTimer);
+    rhAuthPollTimer = null;
+  }
+}
+
+async function refreshRhAccount() {
+  try {
+    const res = await apiClient.getRhtvAccount();
+    rhAccount.value = {
+      runtime_ready: res.runtime_ready,
+      logged_in: res.logged_in,
+      user_id: res.user_id || '',
+      site: res.site || 'cn',
+      message: res.message || '',
+    };
+  } catch (err: any) {
+    rhAccount.value = {
+      runtime_ready: false,
+      logged_in: false,
+      user_id: '',
+      site: 'cn',
+      message: err?.message || '检测 RH 账号状态失败',
+    };
+  }
+}
+
+async function handleStartRhAuth(forceSwitch = false) {
+  stopRhAuthPolling();
+  rhAuthBusy.value = true;
+  mcpTestResult.value = null;
+  try {
+    const res = await apiClient.startRhtvAuth(forceSwitch);
+    rhAuthPending.value = {
+      authorization_id: res.authorization_id,
+      verification_uri: res.verification_uri,
+    };
+    const intervalMs = Math.max(3000, (res.interval_sec || 3) * 1000);
+    rhAuthPollTimer = setInterval(async () => {
+      if (!rhAuthPending.value) {
+        stopRhAuthPolling();
+        return;
+      }
+      try {
+        const st = await apiClient.getRhtvAuthStatus(rhAuthPending.value.authorization_id);
+        if (st.status === 'APPROVED') {
+          stopRhAuthPolling();
+          rhAuthPending.value = null;
+          await refreshRhAccount();
+          mcpTestResult.value = { ok: true, msg: rhAccount.value?.message || 'RunningHub 授权登录成功' };
+          canvas.showToast('RunningHub 账号登录成功，已记住登录态');
+        } else if (st.status === 'EXPIRED') {
+          stopRhAuthPolling();
+          rhAuthPending.value = null;
+          mcpTestResult.value = { ok: false, msg: '授权已过期或已取消，请重新点击登录' };
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, intervalMs);
+  } catch (err: any) {
+    mcpTestResult.value = { ok: false, msg: err?.message || '发起 RunningHub 登录失败' };
+  } finally {
+    rhAuthBusy.value = false;
+  }
+}
+
+async function handleLogoutRhAuth() {
+  stopRhAuthPolling();
+  rhAuthPending.value = null;
+  rhAuthBusy.value = true;
+  try {
+    await apiClient.logoutRhtvAuth();
+    await refreshRhAccount();
+    mcpTestResult.value = { ok: true, msg: '已退出 RunningHub 登录，可随时登录新账号' };
+    canvas.showToast('已退出 RunningHub 登录');
+  } catch (err: any) {
+    mcpTestResult.value = { ok: false, msg: err?.message || '退出登录失败' };
+  } finally {
+    rhAuthBusy.value = false;
+  }
+}
+
 onMounted(async () => {
   try {
     await loadFromBackend();
+    void refreshRhAccount();
   } catch (err: any) {
     canvas.showToast(err?.message || '读取配置失败');
   }
+});
+
+onBeforeUnmount(() => {
+  stopRhAuthPolling();
 });
 
 function handleExportWorkspaceZip() {
@@ -189,10 +280,9 @@ async function handleTestMcp() {
   testingMcp.value = true;
   mcpTestResult.value = null;
   try {
-    const res = await apiClient.testRhtvMcpConnection({
-      rhtv_mcp_bridge_url: rhtvMcpBridgeUrl.value.trim(),
-    });
+    const res = await apiClient.testRhtvMcpConnection();
     mcpTestResult.value = { ok: true, msg: res.message };
+    await refreshRhAccount();
   } catch (err: any) {
     mcpTestResult.value = { ok: false, msg: err?.message || 'RHTV MCP 连接测试失败' };
   } finally {
@@ -206,7 +296,7 @@ async function handleSave() {
     await apiClient.saveConfig({
       video_provider: provider.value,
       rhtv_mcp_enabled: rhtvMcpEnabled.value,
-      rhtv_mcp_bridge_url: rhtvMcpBridgeUrl.value.trim() || 'http://127.0.0.1:3789',
+      rhtv_mcp_bridge_url: '',
       canvas_run_mode: canvasRunMode.value,
       mcp_fallback_to_api: false,
       runninghub_api_key: rhApiKey.value.trim(),
@@ -398,29 +488,74 @@ async function handleSave() {
           </div>
         </template>
 
-        <!-- RHTV MCP Channel Box -->
+        <!-- RHTV MCP Direct Login & Channel Box -->
         <div class="builtin-box">
           <div class="label-row">
-            <span class="builtin-title">RunningHub RHTV MCP 画布通道（MCP / API 二选一）</span>
+            <span class="builtin-title">RunningHub RHTV MCP 直连登录（无需桥接 · 记住登录态）</span>
             <button type="button" class="test-btn" :disabled="testingMcp" @click="handleTestMcp">
               <Loader2 v-if="testingMcp" :size="12" class="spin" />
               <CheckCircle2 v-else :size="12" />
-              {{ testingMcp ? '检测中…' : '测试 MCP' }}
+              {{ testingMcp ? '检测中…' : '检测连接' }}
             </button>
           </div>
-          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
               <input v-model="rhtvMcpEnabled" type="checkbox" />
               <span>启用 RHTV MCP</span>
             </label>
-          </div>
-          <div class="split" style="margin-top:8px">
-            <select v-model="canvasRunMode" class="field">
-              <option value="mcp">默认通道：MCP（画布级对应跑 RH 线上）</option>
-              <option value="api">默认通道：API（跑本地多渠道节点）</option>
+            <select v-model="canvasRunMode" class="field" style="width:auto;min-width:220px;padding:5px 8px">
+              <option value="mcp">默认通道：MCP（直连 RH 线上画布）</option>
+              <option value="api">默认通道：API（OpenAPI 密钥运行）</option>
             </select>
-            <input v-model="rhtvMcpBridgeUrl" class="field" placeholder="MCP 桥接地址 (默认 http://127.0.0.1:3789)" />
           </div>
+
+          <div class="rh-auth-row">
+            <span class="rh-auth-status" :class="{ ok: rhAccount?.logged_in }">
+              {{ rhAccount?.logged_in ? `✓ 已登录（UID: ${rhAccount.user_id}）` : (rhAccount?.message || '尚未登录 RunningHub 账号') }}
+            </span>
+            <div class="rh-auth-btns">
+              <button
+                v-if="!rhAccount?.logged_in"
+                type="button"
+                class="btn sm primary"
+                :disabled="rhAuthBusy"
+                @click="handleStartRhAuth(false)"
+              >
+                {{ rhAuthBusy ? '生成授权中…' : '扫码 / 网页登录 RH' }}
+              </button>
+              <template v-else>
+                <button type="button" class="btn sm" :disabled="rhAuthBusy" @click="handleStartRhAuth(true)">
+                  切换账号
+                </button>
+                <button type="button" class="btn sm" :disabled="rhAuthBusy" @click="handleLogoutRhAuth">
+                  退出登录
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <div v-if="rhAuthPending" class="rh-auth-qr-box">
+            <img
+              v-if="rhAuthPending.verification_uri"
+              class="rh-auth-qr"
+              :src="`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(rhAuthPending.verification_uri)}`"
+              alt="RunningHub 授权二维码"
+            />
+            <div class="rh-auth-qr-info">
+              <div class="rh-auth-qr-title">手机扫码或点击下方链接完成 RunningHub 授权（支持手机验证码 / 微信登录）</div>
+              <a
+                v-if="rhAuthPending.verification_uri"
+                :href="rhAuthPending.verification_uri"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn sm primary"
+              >
+                打开 RunningHub 授权页 ↗
+              </a>
+              <div class="rh-auth-qr-tip">确认授权后本页面将自动识别并记住登录态…</div>
+            </div>
+          </div>
+
           <div v-if="mcpTestResult" class="test-banner" style="margin-top:6px" :class="{ ok: mcpTestResult.ok, err: !mcpTestResult.ok }">
             {{ mcpTestResult.msg }}
           </div>
@@ -660,6 +795,68 @@ async function handleSave() {
 
 .migration-box {
   margin-top: 2px;
+}
+
+.rh-auth-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rh-auth-status {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.rh-auth-status.ok {
+  color: #86efac;
+  font-weight: 500;
+}
+
+.rh-auth-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.rh-auth-qr-box {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(168, 85, 247, 0.1);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rh-auth-qr {
+  width: 128px;
+  height: 128px;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.rh-auth-qr-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.rh-auth-qr-title {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.rh-auth-qr-tip {
+  font-size: 11px;
+  color: #d8b4fe;
 }
 
 .migration-actions {

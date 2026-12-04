@@ -123,6 +123,8 @@ def export_project_zip(
         "id": record.get("id"),
         "name": record.get("name") or "未命名画布",
         "cover": cover_url,
+        "rhtv_binding": record.get("rhtv_binding"),
+        "app_config": record.get("app_config"),
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "asset_count": len(path_to_arc),
         "snapshot": snapshot,
@@ -430,7 +432,11 @@ def import_canvas_zip(
                     pcover = matched_cover["url"]
 
             # Always create into test stage so importing never overwrites online/existing canvases
-            rec = projects.create(name=pname, snapshot=snapshot, stage="test", cover=pcover)
+            rb = item.get("rhtv_binding") if isinstance(item.get("rhtv_binding"), dict) else None
+            ac = item.get("app_config") if isinstance(item.get("app_config"), dict) else None
+            rec = projects.create(name=pname, snapshot=snapshot, stage="test", cover=pcover, rhtv_binding=rb)
+            if ac:
+                rec = projects.update(rec["id"], app_config=ac)
             created_records.append(rec)
 
         if len(created_records) == 1:
@@ -536,6 +542,8 @@ def export_workspace_zip(
                 "name": record.get("name") or "未命名画布",
                 "stage": record.get("stage") or summary.get("stage") or "test",
                 "cover": cover_url,
+                "rhtv_binding": record.get("rhtv_binding"),
+                "app_config": record.get("app_config"),
                 "created_at": record.get("created_at"),
                 "updated_at": record.get("updated_at"),
                 "snapshot": snapshot,
@@ -719,16 +727,22 @@ def import_workspace_zip(
                     pcover = matched_cover["url"]
             pid = str(item.get("id") or "")
             target_id = pid if (pid and pid in existing_ids) else existing_by_name.get(pname, "")
+            rb = item.get("rhtv_binding") if isinstance(item.get("rhtv_binding"), dict) else None
+            ac = item.get("app_config") if isinstance(item.get("app_config"), dict) else None
             if target_id:
                 rec = projects.update(
                     target_id,
                     name=pname,
                     snapshot=snapshot,
                     cover=pcover if pcover else None,
+                    rhtv_binding=rb,
+                    app_config=ac,
                 )
                 updated_count += 1
             else:
-                rec = projects.create(name=pname, snapshot=snapshot, stage=pstage, cover=pcover)
+                rec = projects.create(name=pname, snapshot=snapshot, stage=pstage, cover=pcover, rhtv_binding=rb)
+                if ac:
+                    rec = projects.update(rec["id"], app_config=ac)
                 imported_count += 1
                 existing_ids.add(rec["id"])
                 if pname != "未命名画布":
@@ -821,6 +835,8 @@ def export_selected_projects_zip(
                 "name": record.get("name") or "未命名画布",
                 "stage": record.get("stage") or "test",
                 "cover": cover_url,
+                "rhtv_binding": record.get("rhtv_binding"),
+                "app_config": record.get("app_config"),
                 "created_at": record.get("created_at"),
                 "updated_at": record.get("updated_at"),
                 "snapshot": snapshot,

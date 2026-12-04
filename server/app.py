@@ -86,8 +86,7 @@ def create_app() -> Flask:
     projects = ProjectStore(DATA_DIR / "projects")
     assets = AssetStore(DATA_DIR / "assets")
     settings = SettingsStore(DATA_DIR / "settings.json", DATA_DIR / "outputs")
-    init_cfg = settings.load()
-    mcp_client = RhtvMcpClient(bridge_url=str(init_cfg.get("rhtv_mcp_bridge_url") or DEFAULT_BRIDGE_URL))
+    mcp_client = RhtvMcpClient(bridge_url="")
     runner = WorkflowRunner(settings, mcp_client=mcp_client)
 
     @app.get("/api/health")
@@ -173,14 +172,40 @@ def create_app() -> Flask:
 
     @app.post("/api/rhtv/test")
     def test_rhtv_mcp_connection():
-        payload: dict[str, Any] = request.get_json(silent=True) or {}
-        cfg = settings.load()
-        bridge_url = str(payload.get("rhtv_mcp_bridge_url") or cfg.get("rhtv_mcp_bridge_url") or DEFAULT_BRIDGE_URL).strip()
-        if bridge_url and bridge_url != mcp_client.bridge_url:
-            mcp_client.bridge_url = bridge_url.rstrip("/")
         try:
             res = mcp_client.test_connection()
             return jsonify(res)
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.get("/api/rhtv/auth/account")
+    def rhtv_auth_account():
+        try:
+            return jsonify(mcp_client.get_account())
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.post("/api/rhtv/auth/start")
+    def rhtv_auth_start():
+        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        force_switch = bool(payload.get("force_switch", False))
+        try:
+            return jsonify(mcp_client.start_auth(force_switch=force_switch))
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.get("/api/rhtv/auth/status")
+    def rhtv_auth_status():
+        auth_id = str(request.args.get("authorization_id") or "").strip()
+        try:
+            return jsonify(mcp_client.check_auth_status(auth_id))
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.post("/api/rhtv/auth/logout")
+    def rhtv_auth_logout():
+        try:
+            return jsonify(mcp_client.logout())
         except Exception as exc:
             return _json_error(exc, 400)
 
