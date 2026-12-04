@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { apiClient } from '@/api/client';
+import { apiClient, type UploadProgressInfo } from '@/api/client';
 import type { AppConfig, CanvasSnapshot, ProjectRecord, ProjectStage, ProjectSummary, RhtvBinding } from '@/types/canvas';
 
 export type HomeFilter = 'all' | 'online' | 'test';
@@ -173,14 +173,14 @@ export const useProjectsStore = defineStore('projects', () => {
     return res.project;
   }
 
-  async function importProjectZip(file: File) {
-    const res = await apiClient.importProjectZip(file);
+  async function importProjectZip(file: File, onProgress?: (info: UploadProgressInfo) => void) {
+    const res = await apiClient.importProjectZip(file, onProgress);
     await refreshList();
     return res;
   }
 
-  async function importWorkspaceZip(file: File) {
-    const res = await apiClient.importWorkspaceZip(file);
+  async function importWorkspaceZip(file: File, onProgress?: (info: UploadProgressInfo) => void) {
+    const res = await apiClient.importWorkspaceZip(file, onProgress);
     await refreshList();
     return res;
   }

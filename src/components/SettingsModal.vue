@@ -33,6 +33,17 @@ const tensorTestResult = ref<{ ok: boolean; msg: string } | null>(null);
 const mcpTestResult = ref<{ ok: boolean; msg: string } | null>(null);
 const migrationInput = ref<HTMLInputElement | null>(null);
 const migrating = ref(false);
+const migrateProgress = ref<{ phase: 'uploading' | 'processing'; percent: number; loaded: number; total: number }>({
+  phase: 'uploading',
+  percent: 0,
+  loaded: 0,
+  total: 0,
+});
+
+function formatBytesMB(bytes: number) {
+  if (!bytes || bytes <= 0) return '0.0 MB';
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 async function loadFromBackend() {
   const res = await apiClient.getConfig();
@@ -98,9 +109,17 @@ async function handleImportMigration(event: Event) {
   input.value = '';
   if (!file) return;
   migrating.value = true;
+  migrateProgress.value = { phase: 'uploading', percent: 1, loaded: 0, total: file.size || 0 };
   try {
     if (file.name.toLowerCase().endsWith('.zip') || file.type.includes('zip')) {
-      const res = await projects.importWorkspaceZip(file);
+      const res = await projects.importWorkspaceZip(file, (info) => {
+        migrateProgress.value.phase = info.phase;
+        migrateProgress.value.percent = info.percent;
+        if (info.total > 0) {
+          migrateProgress.value.loaded = info.loaded;
+          migrateProgress.value.total = info.total;
+        }
+      });
       await loadFromBackend();
       if (res.mode === 'workspace') {
         const total = (res.imported_projects || 0) + (res.updated_projects || 0);
@@ -421,9 +440,23 @@ async function handleSave() {
             </button>
             <button type="button" class="btn sm" :disabled="migrating" @click="migrationInput?.click()">
               <Upload :size="13" />
-              {{ migrating ? '导入中…' : '导入配置 (.zip / .json)' }}
+              {{ migrating ? `导入中 ${migrateProgress.percent}%` : '导入配置 (.zip / .json)' }}
             </button>
             <input ref="migrationInput" type="file" accept=".zip,.json,application/zip,application/json" hidden @change="handleImportMigration" />
+          </div>
+          <div v-if="migrating" class="migrate-progress">
+            <div class="migrate-progress-meta">
+              <span>{{ migrateProgress.phase === 'uploading' ? '正在上传迁移包…' : '正在解压还原画布与素材…' }}</span>
+              <span>
+                <template v-if="migrateProgress.phase === 'uploading' && migrateProgress.total > 0">
+                  {{ formatBytesMB(migrateProgress.loaded) }} / {{ formatBytesMB(migrateProgress.total) }} ·
+                </template>
+                {{ migrateProgress.percent }}%
+              </span>
+            </div>
+            <div class="migrate-progress-track">
+              <div class="migrate-progress-fill" :style="{ width: `${migrateProgress.percent}%` }" />
+            </div>
           </div>
         </div>
       </div>
@@ -633,6 +666,36 @@ async function handleSave() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.migrate-progress {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.migrate-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #d8b4fe;
+  font-variant-numeric: tabular-nums;
+}
+
+.migrate-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.migrate-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9333ea, #c084fc);
+  transition: width 0.18s ease;
 }
 
 .btn.sm {

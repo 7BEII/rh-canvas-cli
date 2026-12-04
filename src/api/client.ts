@@ -11,6 +11,81 @@ import type {
 
 const API_BASE = '/api';
 
+export interface UploadProgressInfo {
+  phase: 'uploading' | 'processing';
+  percent: number;
+  loaded: number;
+  total: number;
+}
+
+function uploadFormWithProgress<T>(
+  path: string,
+  form: FormData,
+  onProgress?: (info: UploadProgressInfo) => void,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_BASE}${path}`);
+
+    xhr.upload.onprogress = (ev) => {
+      if (!onProgress) return;
+      if (ev.lengthComputable && ev.total > 0) {
+        const rawPct = Math.round((ev.loaded / ev.total) * 95);
+        onProgress({
+          phase: 'uploading',
+          percent: Math.min(95, Math.max(1, rawPct)),
+          loaded: ev.loaded,
+          total: ev.total,
+        });
+      }
+    };
+
+    xhr.upload.onload = () => {
+      onProgress?.({
+        phase: 'processing',
+        percent: 96,
+        loaded: 0,
+        total: 0,
+      });
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('网络异常或连接中断，请检查服务状态后重试'));
+    };
+
+    xhr.ontimeout = () => {
+      reject(new Error('上传超时，请检查文件体积或网络环境'));
+    };
+
+    xhr.onload = () => {
+      let data: any = null;
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+      } catch {
+        if (xhr.status === 413) {
+          reject(new Error('文件体积超过服务器上传限制 (HTTP 413)'));
+          return;
+        }
+        reject(new Error(`后端响应异常 (HTTP ${xhr.status})`));
+        return;
+      }
+      if (xhr.status < 200 || xhr.status >= 300 || data?.success === false) {
+        reject(new Error(data?.error || data?.message || `HTTP ${xhr.status}`));
+        return;
+      }
+      onProgress?.({
+        phase: 'processing',
+        percent: 100,
+        loaded: 0,
+        total: 0,
+      });
+      resolve(data as T);
+    };
+
+    xhr.send(form);
+  });
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
@@ -363,10 +438,10 @@ export const apiClient = {
     return { blob: await res.blob(), filename };
   },
 
-  importProjectZip(file: File) {
+  importProjectZip(file: File, onProgress?: (info: UploadProgressInfo) => void) {
     const form = new FormData();
     form.append('file', file);
-    return request<{
+    return uploadFormWithProgress<{
       success: boolean;
       mode?: 'project' | 'batch' | 'workspace';
       project?: ProjectRecord;
@@ -375,20 +450,17 @@ export const apiClient = {
       updated_projects?: number;
       imported_assets: number;
       restored_settings?: boolean;
-    }>('/projects/import-zip', {
-      method: 'POST',
-      body: form,
-    });
+    }>('/projects/import-zip', form, onProgress);
   },
 
   exportWorkspaceZipUrl(includeSecrets = true) {
     return `${API_BASE}/workspace/export-zip?include_secrets=${includeSecrets ? '1' : '0'}`;
   },
 
-  importWorkspaceZip(file: File) {
+  importWorkspaceZip(file: File, onProgress?: (info: UploadProgressInfo) => void) {
     const form = new FormData();
     form.append('file', file);
-    return request<{
+    return uploadFormWithProgress<{
       success: boolean;
       mode: 'project' | 'workspace';
       project?: ProjectRecord;
@@ -397,10 +469,7 @@ export const apiClient = {
       updated_projects?: number;
       imported_assets: number;
       restored_settings?: boolean;
-    }>('/workspace/import-zip', {
-      method: 'POST',
-      body: form,
-    });
+    }>('/workspace/import-zip', form, onProgress);
   },
 
   uploadAsset(file: File) {

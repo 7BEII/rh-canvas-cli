@@ -2,15 +2,17 @@
 
 独立运行的无限画布 AI 生图 / 生视频工作台与模板执行服务，采用 **Vue 3 + TypeScript + Vite + Pinia** 自研无限画布前端，搭配独立的 **Python / Flask** 后端服务。
 
+> 完整操作指南与排障说明见：[使用文档 (`docs/USAGE.md`)](./docs/USAGE.md)
+
 ## 目录结构
 
 - `src/`：Vue 3 前端（全部画布首页、响应式画布网格、紫色主题自研无限画布、节点卡片、保存映射弹窗 `SaveMappingModal`、编组、小地图、任务日志抽屉、设置弹窗）
 - `server/`：独立 Python 后端（项目管理 `project_store.py`、RHTV MCP 客户端 `rhtv_mcp_client.py`、RunningHub / Tensor / 火山方舟 Ark 渠道客户端、DAG 节点与整图运行引擎 `workflow_runner.py`、素材上传与静态服务、生产模式托管 `dist/`）
-- `data/`：本地持久化目录
-  - `data/projects/online/`：上线版本画布（已纳入 Git，当前包含 30 套已同步提示词并校验 `loadimage` / `save_video` 映射的模板）
-  - `data/projects/test/`：测试版本画布（本地调试用，`.gitignore` 已忽略）
-  - `data/assets/`、`data/outputs/`：输入素材与生成产物（大型测试视频 `data/outputs/videos/` 已忽略）
-  - `data/settings.json`：本地渠道配置与密钥（`.gitignore` 已忽略，不提交到仓库）
+- `data/`：本地运行时持久化目录（已在 `.gitignore` 中整体忽略，GitHub 仅保留源代码；画布与素材通过 **ZIP 导入/导出** 或 **RHTV MCP 同步拉取** 流转，首次启动会自动创建）
+  - `data/projects/online/`：上线版本画布
+  - `data/projects/test/`：测试版本画布
+  - `data/assets/`、`data/outputs/`：输入素材与生成产物
+  - `data/settings.json`：本地渠道配置与密钥
 - `scripts/`：辅助脚本（如 `pack-gdrive.ps1` 用于打包同步工作区）
 
 ## 环境准备

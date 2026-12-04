@@ -18,7 +18,7 @@ Get-ChildItem -Path $RepoRoot -File | Where-Object {
 }
 
 # 需要同步的核心目录
-$DirsToCopy = @("src", "server", "scripts", ".agent")
+$DirsToCopy = @("src", "server", "scripts", "docs", ".agent")
 foreach ($dir in $DirsToCopy) {
     $srcPath = Join-Path $RepoRoot $dir
     if (Test-Path $srcPath) {

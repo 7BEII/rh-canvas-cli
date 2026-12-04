@@ -12,13 +12,12 @@ venv/
 # Secrets (NEVER commit API keys)
 .env
 .env.*
-data/settings.json
 
-# Test-stage canvases (only data/projects/online/ is tracked in Git)
-data/projects/test/
-
-# Large local test output videos (avoid bloating Git repo)
-data/outputs/videos/
+# Runtime data: canvases, assets, outputs, settings, tasks & ZIP exports
+# (Keep Git repo source-code only; sync canvases/media via ZIP import/export or RHTV MCP)
+data/
+exports/
+*.zip
 
 # OS & editor files
 .DS_Store

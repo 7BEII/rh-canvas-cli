@@ -383,13 +383,45 @@ function handleExportSingle(project: ProjectSummary) {
   canvasStore.showToast(`正在打包导出「${project.name}」…`);
 }
 
+const importProgress = ref<{
+  active: boolean;
+  filename: string;
+  fileIndex: number;
+  fileCount: number;
+  phase: 'uploading' | 'processing';
+  percent: number;
+  loaded: number;
+  total: number;
+}>({
+  active: false,
+  filename: '',
+  fileIndex: 0,
+  fileCount: 0,
+  phase: 'uploading',
+  percent: 0,
+  loaded: 0,
+  total: 0,
+});
+
+function formatBytesMB(bytes: number) {
+  if (!bytes || bytes <= 0) return '0.0 MB';
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 async function importSingleFile(file: File) {
   if (
     file.name.toLowerCase().endsWith('.zip') ||
     file.type === 'application/zip' ||
     file.type === 'application/x-zip-compressed'
   ) {
-    const res = await projectsStore.importProjectZip(file);
+    const res = await projectsStore.importProjectZip(file, (info) => {
+      importProgress.value.phase = info.phase;
+      importProgress.value.percent = info.percent;
+      if (info.total > 0) {
+        importProgress.value.loaded = info.loaded;
+        importProgress.value.total = info.total;
+      }
+    });
     if (res.mode === 'project' && res.project) {
       return { count: 1, assets: res.imported_assets || 0, name: res.project.name };
     }
@@ -397,6 +429,8 @@ async function importSingleFile(file: File) {
     return { count: total, assets: res.imported_assets || 0, name: '' };
   }
 
+  importProgress.value.phase = 'processing';
+  importProgress.value.percent = 80;
   const raw = JSON.parse(await file.text());
   let snapshot: CanvasSnapshot;
   let name = file.name.replace(/\.json$/i, '');
@@ -418,6 +452,7 @@ async function importSingleFile(file: File) {
   }
   const project = await projectsStore.importProjectJson(name, snapshot, 'test');
   projectsStore.closeEditor();
+  importProgress.value.percent = 100;
   return { count: 1, assets: 0, name: project.name };
 }
 
@@ -426,12 +461,29 @@ async function handleImportFile(event: Event) {
   const files = Array.from(input.files || []);
   input.value = '';
   if (!files.length) return;
+  importProgress.value = {
+    active: true,
+    filename: files[0].name,
+    fileIndex: 1,
+    fileCount: files.length,
+    phase: 'uploading',
+    percent: 1,
+    loaded: 0,
+    total: files[0].size || 0,
+  };
   try {
     let totalProjects = 0;
     let totalAssets = 0;
     let singleName = '';
 
-    for (const file of files) {
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i];
+      importProgress.value.filename = file.name;
+      importProgress.value.fileIndex = i + 1;
+      importProgress.value.phase = 'uploading';
+      importProgress.value.percent = 1;
+      importProgress.value.loaded = 0;
+      importProgress.value.total = file.size || 0;
       const r = await importSingleFile(file);
       totalProjects += r.count;
       totalAssets += r.assets;
@@ -453,6 +505,8 @@ async function handleImportFile(event: Event) {
     }
   } catch (err: any) {
     canvasStore.showToast(`导入失败：${err?.message || '无效文件'}`);
+  } finally {
+    importProgress.value.active = false;
   }
 }
 
@@ -539,11 +593,12 @@ function formatTime(iso: string) {
         <button
           class="btn"
           type="button"
+          :disabled="importProgress.active"
           title="导入画布压缩包 ZIP（含素材）或 JSON，支持单选/多选文件"
           @click="fileInput?.click()"
         >
           <Upload :size="15" />
-          导入画布
+          {{ importProgress.active ? `导入中 ${importProgress.percent}%` : '导入画布' }}
         </button>
         <input
           ref="fileInput"
@@ -566,6 +621,34 @@ function formatTime(iso: string) {
         </button>
       </div>
     </header>
+
+    <div v-if="importProgress.active" class="import-progress-banner">
+      <div class="import-progress-meta">
+        <span class="import-progress-title">
+          <RefreshCw :size="14" class="spin" />
+          <template v-if="importProgress.phase === 'uploading'">
+            正在上传 {{ importProgress.filename }}
+            <span v-if="importProgress.fileCount > 1">（{{ importProgress.fileIndex }}/{{ importProgress.fileCount }}）</span>
+          </template>
+          <template v-else>
+            上传完成，正在解压并写入画布与素材（{{ importProgress.filename }}）…
+          </template>
+        </span>
+        <span class="import-progress-stat">
+          <template v-if="importProgress.phase === 'uploading' && importProgress.total > 0">
+            {{ formatBytesMB(importProgress.loaded) }} / {{ formatBytesMB(importProgress.total) }} ·
+          </template>
+          {{ importProgress.percent }}%
+        </span>
+      </div>
+      <div class="import-progress-track">
+        <div
+          class="import-progress-fill"
+          :class="{ processing: importProgress.phase === 'processing' }"
+          :style="{ width: `${importProgress.percent}%` }"
+        />
+      </div>
+    </div>
 
     <div class="home-toolbar">
       <div class="filter-tabs">
@@ -1592,6 +1675,74 @@ function formatTime(iso: string) {
   height: 1px;
   background: var(--line);
   margin: 4px 6px;
+}
+
+.import-progress-banner {
+  margin: 0 28px 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(168, 85, 247, 0.12);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.import-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.import-progress-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-progress-stat {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: #d8b4fe;
+  font-weight: 600;
+}
+
+.import-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.import-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9333ea, #c084fc);
+  transition: width 0.18s ease;
+}
+
+.import-progress-fill.processing {
+  background: linear-gradient(90deg, #9333ea, #e879f9, #9333ea);
+  background-size: 200% 100%;
+  animation: progress-shimmer 1.2s linear infinite;
+}
+
+@keyframes progress-shimmer {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 200% 0%;
+  }
 }
 
 .spin {
