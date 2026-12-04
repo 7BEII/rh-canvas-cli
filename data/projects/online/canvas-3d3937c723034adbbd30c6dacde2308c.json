@@ -4,12 +4,12 @@
   "name": "九寨沟模板三:景区耍剑",
   "stage": "online",
   "created_at": "2026-12-03T07:33:51.981508+00:00",
-  "updated_at": "2026-12-03T09:57:41.750336+00:00",
+  "updated_at": "2026-12-04T02:02:00.367655+00:00",
   "node_count": 13,
   "snapshot": {
     "format": "rh-canvas",
     "version": 1,
-    "exportedAt": "2026-12-03T09:57:41.745Z",
+    "exportedAt": "2026-12-04T01:50:15.577Z",
     "schemaVersion": 1,
     "canvasRunMode": "mcp",
     "canvas": {
@@ -41,8 +41,8 @@
           "status": "done",
           "type": "source",
           "width": 176,
-          "x": 458,
-          "y": 157
+          "x": 373,
+          "y": 280
         },
         {
           "activeResultIndex": 0,
@@ -71,8 +71,8 @@
           "status": "done",
           "type": "source",
           "width": 176,
-          "x": 766,
-          "y": 80
+          "x": 579,
+          "y": 283
         },
         {
           "activeResultIndex": 0,
@@ -345,7 +345,7 @@
           "y": 1567
         },
         {
-          "activeResultIndex": 0,
+          "activeResultIndex": 1,
           "aspect": "16:9",
           "error": "",
           "height": 240,
@@ -372,6 +372,13 @@
               "label": "RH 云端产物 #1",
               "name": "24ff7b62-4ad3-4786-b9e8-3e8e25e753be.png",
               "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/24ff7b62-4ad3-4786-b9e8-3e8e25e753be.png"
+            },
+            {
+              "kind": "image",
+              "label": "RH MCP · 图片",
+              "name": "rhtv-mcp-6647181313-e45b20.png",
+              "path": "C:\\pandy\\github\\美图专用-matrix\\rh-canvas-cli\\data\\outputs\\images\\rhtv-mcp-6647181313-e45b20.png",
+              "url": "/api/outputs/images/rhtv-mcp-6647181313-e45b20.png"
             }
           ],
           "rhtv": {
@@ -385,11 +392,12 @@
           "status": "done",
           "type": "image",
           "width": 280,
-          "x": 1093,
-          "y": 265
+          "x": 808,
+          "y": 143,
+          "needsUpdate": false
         },
         {
-          "activeResultIndex": 0,
+          "activeResultIndex": 1,
           "aspect": "9:16",
           "batchCount": 1,
           "duration": 15,
@@ -461,6 +469,13 @@
               "label": "RH 云端产物 #1",
               "name": "295bcf7c-867e-4506-973c-d88c0bf6a57a.mp4",
               "url": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/295bcf7c-867e-4506-973c-d88c0bf6a57a.mp4"
+            },
+            {
+              "kind": "video",
+              "label": "RH MCP · 视频",
+              "name": "rhtv-mcp-7159597057-805739.mp4",
+              "path": "C:\\pandy\\github\\美图专用-matrix\\rh-canvas-cli\\data\\outputs\\videos\\rhtv-mcp-7159597057-805739.mp4",
+              "url": "/api/outputs/videos/rhtv-mcp-7159597057-805739.mp4"
             }
           ],
           "rhtv": {
@@ -476,19 +491,20 @@
           "type": "video",
           "videoMode": "omni",
           "width": 250,
-          "x": 1532,
-          "y": 603
+          "x": 1206,
+          "y": 423,
+          "needsUpdate": false
         }
       ],
       "seq": 14,
       "viewport": {
-        "x": 113.33331298828125,
-        "y": 129.99996948242188,
-        "z": 0.72
+        "x": -152.16597733124445,
+        "y": -16.252114204716577,
+        "z": 0.942
       }
     }
   },
-  "cover": "https://rh-canvas-files.xiaoyaoyou.com/90ee74089409a18d9e5b7ee558255424/output/295bcf7c-867e-4506-973c-d88c0bf6a57a.mp4",
+  "cover": "/api/outputs/videos/rhtv-mcp-7159597057-805739.mp4",
   "rhtv_binding": {
     "canvas_id": "2127686379939225602",
     "canvas_name": "九寨沟模板三：景区耍剑",
