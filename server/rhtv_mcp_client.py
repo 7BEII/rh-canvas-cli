@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import threading
 import time
@@ -20,6 +21,55 @@ OFFICIAL_NODE = r"C:\Users\GL\.runninghub-canvas\runtimes\node-v24.22.1-win-x64\
 OFFICIAL_MCP_SCRIPT = r"C:\Users\GL\.runninghub-canvas\bin\rhtv-plugin-mcp.mjs"
 EXPECTED_VIKING_USER_ID = "1909412049862942722"
 DEFAULT_BRIDGE_URL = "http://127.0.0.1:3789"
+
+
+def resolve_mcp_runtime() -> tuple[str | None, str | None, list[str]]:
+    """Cross-platform discovery for (node_bin, mcp_script, checked_paths)."""
+    home = Path.home()
+    rh_home = home / ".runninghub-canvas"
+    checked: list[str] = []
+
+    script_candidates: list[Path] = []
+    env_script = os.environ.get("RHTV_MCP_SCRIPT", "").strip()
+    if env_script:
+        script_candidates.append(Path(env_script).expanduser())
+    script_candidates.append(rh_home / "bin" / "rhtv-plugin-mcp.mjs")
+    if os.name == "nt":
+        script_candidates.append(Path(OFFICIAL_MCP_SCRIPT))
+
+    mcp_script: str | None = None
+    for p in script_candidates:
+        checked.append(str(p))
+        if p.exists():
+            mcp_script = str(p)
+            break
+
+    node_candidates: list[Path] = []
+    env_node = os.environ.get("RHTV_MCP_NODE", "").strip()
+    if env_node:
+        node_candidates.append(Path(env_node).expanduser())
+    runtimes_dir = rh_home / "runtimes"
+    if runtimes_dir.exists():
+        for child in sorted(runtimes_dir.iterdir(), reverse=True):
+            if not child.is_dir():
+                continue
+            for rel in ("node.exe", "bin/node", "node"):
+                cand = child / rel
+                if cand.exists():
+                    node_candidates.append(cand)
+    which_node = shutil.which("node")
+    if which_node:
+        node_candidates.append(Path(which_node))
+    if os.name == "nt":
+        node_candidates.append(Path(OFFICIAL_NODE))
+
+    node_bin: str | None = None
+    for p in node_candidates:
+        if p.exists():
+            node_bin = str(p)
+            break
+
+    return node_bin, mcp_script, checked
 
 SUCCESS_STATUSES = {"SUCCESS", "SUCCEEDED", "FINISHED", "COMPLETED", "DONE"}
 FAILED_STATUSES = {"FAILED", "ERROR", "CANCELED", "CANCELLED", "TIMEOUT"}
@@ -468,9 +518,11 @@ class RhtvMcpClient:
         if self._proc is not None and self._proc.poll() is None and self._initialized:
             return
         self._close_stdio()
-        if not Path(OFFICIAL_NODE).exists() or not Path(OFFICIAL_MCP_SCRIPT).exists():
+        node_bin, mcp_script, checked = resolve_mcp_runtime()
+        if not node_bin or not mcp_script:
             raise RuntimeError(
-                f"未找到官方 RHTV MCP 运行时（{OFFICIAL_MCP_SCRIPT}），请先完成 rhtv-mcp / rhtv-codex-plugin 安装"
+                f"未找到官方 RHTV MCP 运行时（HOME={Path.home()}，已检查：{', '.join(checked)}；node={node_bin or '未找到'}）。"
+                f"请确认运行后端的用户已安装 ~/.runninghub-canvas/bin/rhtv-plugin-mcp.mjs，或通过环境变量配置 RHTV_MCP_SCRIPT / RHTV_MCP_NODE。"
             )
         env = os.environ.copy()
         for k in ("NODE_OPTIONS", "NODE_PATH", "NODE_DEBUG", "NODE_DEBUG_NATIVE"):
@@ -487,7 +539,7 @@ class RhtvMcpClient:
         }
         if os.name == "nt":
             kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
-        self._proc = subprocess.Popen([OFFICIAL_NODE, OFFICIAL_MCP_SCRIPT], **kwargs)
+        self._proc = subprocess.Popen([node_bin, mcp_script], **kwargs)
         self._initialized = False
         self._send_stdio_rpc(
             "initialize",
