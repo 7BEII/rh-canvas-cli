@@ -7,6 +7,7 @@ import NodeSidebar from '@/components/NodeSidebar.vue';
 import CanvasViewport from '@/components/CanvasViewport.vue';
 import SettingsModal from '@/components/SettingsModal.vue';
 import SaveMappingModal from '@/components/SaveMappingModal.vue';
+import RhtvBindModal from '@/components/RhtvBindModal.vue';
 import TaskDrawer from '@/components/TaskDrawer.vue';
 import { useProjectsStore } from '@/stores/projects';
 import { useCanvasStore } from '@/stores/canvas';
@@ -17,6 +18,7 @@ const canvas = useCanvasStore();
 const viewportRef = ref<InstanceType<typeof CanvasViewport> | null>(null);
 const showSettings = ref(false);
 const showSaveModal = ref(false);
+const showBindModal = ref(false);
 const showTasks = ref(false);
 const viewMode = ref<'canvas' | 'list'>('canvas');
 
@@ -30,7 +32,7 @@ function handleKeydown(event: KeyboardEvent) {
     if (!showSaveModal.value) showSaveModal.value = true;
     return;
   }
-  if (showSaveModal.value || showSettings.value) return;
+  if (showSaveModal.value || showSettings.value || showBindModal.value) return;
   if (inInput) return;
 
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
@@ -77,6 +79,7 @@ onBeforeUnmount(() => {
         @open-settings="showSettings = true"
         @toggle-tasks="showTasks = !showTasks"
         @open-save-modal="showSaveModal = true"
+        @open-bind-modal="showBindModal = true"
       />
 
       <NodeSidebar
@@ -136,6 +139,13 @@ onBeforeUnmount(() => {
 
     <SettingsModal v-if="showSettings" @close="showSettings = false" />
     <SaveMappingModal v-if="showSaveModal" @close="showSaveModal = false" />
+    <RhtvBindModal
+      v-if="showBindModal && projects.activeProjectId"
+      :project-id="projects.activeProjectId"
+      :project-name="projects.activeProjectName"
+      :current-canvas-id="projects.activeRhtvBinding?.canvas_id"
+      @close="showBindModal = false"
+    />
 
     <Transition name="fade">
       <div v-if="canvas.toastMessage" class="toast">{{ canvas.toastMessage }}</div>

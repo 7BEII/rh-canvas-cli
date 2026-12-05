@@ -607,10 +607,12 @@ class ProjectStore:
                         return rec
         return None
 
-    def find_by_exact_name(self, name: str) -> dict[str, Any] | None:
+    def find_by_exact_name(self, name: str, *, skip_bound_other_cid: str | None = None) -> dict[str, Any] | None:
         target = _sanitize_name(name)
         if not target or target == DEFAULT_PROJECT_NAME:
             return None
+        other_cid = str(skip_bound_other_cid or "").strip()
+        fallback: dict[str, Any] | None = None
         with self._lock:
             for st in VALID_STAGES:
                 folder = self._dir_for_stage(st)
@@ -621,9 +623,65 @@ class ProjectStore:
                         rec = self._read_record(path, stage=st)
                     except ProjectCorruptError:
                         continue
-                    if _sanitize_name(rec.get("name") or "") == target:
+                    if _sanitize_name(rec.get("name") or "") != target:
+                        continue
+                    rb = rec.get("rhtv_binding") if isinstance(rec.get("rhtv_binding"), dict) else {}
+                    bound_cid = str(rb.get("canvas_id") or "").strip()
+                    if not bound_cid:
                         return rec
-        return None
+                    if other_cid and bound_cid == other_cid:
+                        return rec
+                    if not other_cid and fallback is None:
+                        fallback = rec
+        return fallback
+
+    @staticmethod
+    def normalize_match_name(name: str) -> str:
+        raw = unicodedata.normalize("NFKC", str(name or "")).strip().lower()
+        if not raw:
+            return ""
+        raw = raw.replace("模版", "模板")
+        return re.sub(r"[\s:：\-_/\\·.,，。、()（）\[\]【】'\"`~!?！？+]+", "", raw)
+
+    def find_by_normalized_name(
+        self,
+        name: str,
+        *,
+        skip_bound: bool = True,
+        skip_bound_other_cid: str | None = None,
+    ) -> dict[str, Any] | None:
+        target_exact = _sanitize_name(name)
+        if not target_exact or target_exact == DEFAULT_PROJECT_NAME:
+            return None
+        target_norm = self.normalize_match_name(target_exact)
+        if not target_norm:
+            return None
+        other_cid = str(skip_bound_other_cid or "").strip()
+        fallback: dict[str, Any] | None = None
+        with self._lock:
+            for st in VALID_STAGES:
+                folder = self._dir_for_stage(st)
+                if not folder.exists():
+                    continue
+                for path in folder.glob("canvas-*.json"):
+                    try:
+                        rec = self._read_record(path, stage=st)
+                    except ProjectCorruptError:
+                        continue
+                    rec_name = _sanitize_name(rec.get("name") or "")
+                    if not rec_name or rec_name == DEFAULT_PROJECT_NAME:
+                        continue
+                    if self.normalize_match_name(rec_name) != target_norm:
+                        continue
+                    rb = rec.get("rhtv_binding") if isinstance(rec.get("rhtv_binding"), dict) else {}
+                    bound_cid = str(rb.get("canvas_id") or "").strip()
+                    if not bound_cid:
+                        return rec
+                    if other_cid and bound_cid == other_cid:
+                        return rec
+                    if not skip_bound and not other_cid and fallback is None:
+                        fallback = rec
+        return fallback
 
     def move_stage(self, project_id: str, target_stage: str) -> dict[str, Any]:
         with self._lock:

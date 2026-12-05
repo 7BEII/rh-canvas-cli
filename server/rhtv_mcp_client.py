@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 from uuid import uuid4
 
 import requests
@@ -73,6 +73,37 @@ def resolve_mcp_runtime() -> tuple[str | None, str | None, list[str]]:
 
 SUCCESS_STATUSES = {"SUCCESS", "SUCCEEDED", "FINISHED", "COMPLETED", "DONE"}
 FAILED_STATUSES = {"FAILED", "ERROR", "CANCELED", "CANCELLED", "TIMEOUT"}
+
+
+def extract_rhtv_canvas_id(raw: str) -> str:
+    """Extract a RunningHub canvas_id from a raw ID string or a RunningHub canvas URL."""
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    if "://" in text or text.startswith("www.") or "/" in text or "?" in text:
+        candidate_url = text if "://" in text else f"https://{text.lstrip('/')}"
+        try:
+            parsed = urlparse(candidate_url)
+            qs = parse_qs(parsed.query or "")
+            for key in ("canvasId", "canvas_id", "projectUuid", "projectId", "project_id", "workflowId", "id"):
+                vals = qs.get(key)
+                if vals and str(vals[0]).strip():
+                    return str(vals[0]).strip()
+            segments = [unquote(seg).strip() for seg in (parsed.path or "").split("/") if seg.strip()]
+            markers = {"canvas", "ai-canvas", "project", "projects", "workflow", "workflows", "editor", "rhtv"}
+            for idx, seg in enumerate(segments):
+                if seg.lower() in markers and idx + 1 < len(segments):
+                    nxt = segments[idx + 1]
+                    if re.fullmatch(r"[A-Za-z0-9_-]{6,128}", nxt):
+                        return nxt
+            for seg in reversed(segments):
+                if re.fullmatch(r"[A-Za-z0-9_-]{8,128}", seg) and any(ch.isdigit() for ch in seg):
+                    return seg
+        except Exception:
+            pass
+    if re.fullmatch(r"[A-Za-z0-9_-]{6,128}", text):
+        return text
+    return ""
 
 
 def _now_iso() -> str:
@@ -850,10 +881,14 @@ class RhtvMcpClient:
         meta: dict[str, Any] | None = None,
         target_project_id: str | None = None,
         default_stage: str = "online",
+        preserve_local_meta: bool = False,
     ) -> dict[str, Any]:
-        cid = str(canvas_id).strip()
+        cid = extract_rhtv_canvas_id(canvas_id) or str(canvas_id).strip()
+        if not cid:
+            raise ValueError("请提供有效的 RunningHub 画布 ID 或画布 URL")
         graph = self.fetch_remote_graph(cid)
-        canvas_name = str((meta or {}).get("name") or f"RH画布-{cid}").strip()
+        raw_meta_name = str((meta or {}).get("name") or "").strip()
+        canvas_name = raw_meta_name or f"RH画布-{cid}"
         raw_cover = str((meta or {}).get("thumbnail") or (meta or {}).get("coverUrl") or "").strip()
         cover = "" if ("default_cover.png" in raw_cover.lower() or "/default/" in raw_cover.lower()) else raw_cover
         remote_updated = (meta or {}).get("updatedTime")
@@ -869,15 +904,29 @@ class RhtvMcpClient:
                 remote_updated_iso = None
 
         existing = None
+        matched_by = "none"
         if target_project_id:
             try:
                 existing = project_store.get(target_project_id)
+                matched_by = "target_project_id"
             except Exception:
                 existing = None
         if existing is None:
             existing = project_store.find_by_rhtv_canvas_id(cid)
-        if existing is None and canvas_name:
-            existing = project_store.find_by_exact_name(canvas_name)
+            if existing is not None:
+                matched_by = "canvas_id"
+        if existing is None and raw_meta_name:
+            existing = project_store.find_by_exact_name(raw_meta_name, skip_bound_other_cid=cid)
+            if existing is not None:
+                matched_by = "exact_name"
+        if existing is None and raw_meta_name and hasattr(project_store, "find_by_normalized_name"):
+            existing = project_store.find_by_normalized_name(
+                raw_meta_name,
+                skip_bound=True,
+                skip_bound_other_cid=cid,
+            )
+            if existing is not None:
+                matched_by = "normalized_name"
 
         snapshot, node_map = convert_rhtv_graph_to_snapshot(
             nodes=graph["nodes"],
@@ -885,13 +934,17 @@ class RhtvMcpClient:
             existing_snapshot=existing.get("snapshot") if existing else None,
         )
 
+        old_binding = (existing.get("rhtv_binding") if isinstance(existing, dict) else None) or {}
+        if not isinstance(old_binding, dict):
+            old_binding = {}
+
         binding = {
             "canvas_id": cid,
-            "canvas_name": canvas_name,
+            "canvas_name": raw_meta_name or old_binding.get("canvas_name") or (existing.get("name") if existing else canvas_name),
             "space": "personal",
             "remote_view_version": graph["view_version"],
-            "remote_updated_at": str(remote_updated or ""),
-            "remote_order": remote_order if isinstance(remote_order, int) else (existing.get("rhtv_binding") or {}).get("remote_order") if existing else None,
+            "remote_updated_at": str(remote_updated or old_binding.get("remote_updated_at") or ""),
+            "remote_order": remote_order if isinstance(remote_order, int) else old_binding.get("remote_order"),
             "local_synced_at": _now_iso(),
             "sync_status": "synced",
             "node_count": len(graph["nodes"]),
@@ -900,13 +953,27 @@ class RhtvMcpClient:
         }
 
         if existing is not None:
+            existing_name = str(existing.get("name") or "").strip()
+            prev_remote_name = str(old_binding.get("canvas_name") or "").strip()
+            has_custom_local_name = bool(
+                existing_name
+                and existing_name != "未命名画布"
+                and (
+                    preserve_local_meta
+                    or matched_by == "target_project_id"
+                    or (prev_remote_name and existing_name != prev_remote_name)
+                )
+            )
+            final_name = existing_name if has_custom_local_name else (raw_meta_name or existing_name or canvas_name)
+            # Preserve existing custom cover when present; only fill remote cover if local has none
+            final_cover = existing.get("cover") or cover
             record = project_store.update(
                 existing["id"],
-                name=canvas_name,
+                name=final_name,
                 snapshot=snapshot,
-                cover=cover or existing.get("cover"),
+                cover=final_cover if final_cover else None,
                 rhtv_binding=binding,
-                updated_at=remote_updated_iso,
+                updated_at=remote_updated_iso if not preserve_local_meta else None,
             )
             action = "updated"
         else:
@@ -922,6 +989,7 @@ class RhtvMcpClient:
 
         return {
             "action": action,
+            "matched_by": matched_by,
             "project_id": record["id"],
             "canvas_id": cid,
             "name": record["name"],

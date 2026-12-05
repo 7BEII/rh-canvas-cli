@@ -264,6 +264,74 @@ export const apiClient = {
     });
   },
 
+  syncRhtvPullItem(payload: {
+    canvas_id: string;
+    name?: string;
+    node_count?: number;
+    thumbnail?: string;
+    updated_time?: string;
+    remote_order?: number;
+    stage?: ProjectStage;
+    skip_untitled?: boolean;
+    max_nodes?: number;
+  }) {
+    return request<{
+      success: boolean;
+      action: 'created' | 'updated' | 'skipped';
+      canvas_id: string;
+      name: string;
+      project_id?: string;
+      reason?: string;
+      project?: ProjectRecord;
+    }>('/rhtv/sync/pull-item', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listRhtvRemoteCanvases(space = 'personal') {
+    const qs = `?space=${encodeURIComponent(space)}`;
+    return request<{
+      success: boolean;
+      total: number;
+      canvases: Array<{
+        canvas_id: string;
+        name: string;
+        node_count: number;
+        thumbnail: string;
+        updated_time: string;
+        remote_order: number;
+        url: string;
+        bound_project_id: string;
+        bound_project_name: string;
+        bound_stage: string;
+      }>;
+    }>(`/rhtv/canvases${qs}`);
+  },
+
+  bindProjectRhtv(
+    projectId: string,
+    payload: {
+      canvas_id?: string;
+      canvas_url?: string;
+      canvas_name?: string;
+      thumbnail?: string;
+      updated_time?: string;
+      remote_order?: number;
+      preserve_name?: boolean;
+    },
+  ) {
+    return request<{
+      success: boolean;
+      action: string;
+      canvas_id: string;
+      project: ProjectRecord;
+    }>(`/projects/${encodeURIComponent(projectId)}/rhtv/bind`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   syncRhtvPullOne(projectId: string, canvasId?: string) {
     return request<{ success: boolean; action: string; project: ProjectRecord }>(
       `/projects/${encodeURIComponent(projectId)}/rhtv/pull`,

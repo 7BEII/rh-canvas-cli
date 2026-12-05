@@ -23,6 +23,29 @@ export const useProjectsStore = defineStore('projects', () => {
   const activeRhtvBinding = ref<RhtvBinding | null>(null);
   const activeAppConfig = ref<AppConfig | null>(null);
   const syncingRhtv = ref(false);
+  const syncProgress = ref<{
+    active: boolean;
+    phase: 'listing' | 'pulling';
+    currentName: string;
+    done: number;
+    total: number;
+    percent: number;
+    createdCount: number;
+    updatedCount: number;
+    skippedCount: number;
+    errorCount: number;
+  }>({
+    active: false,
+    phase: 'listing',
+    currentName: '',
+    done: 0,
+    total: 0,
+    percent: 0,
+    createdCount: 0,
+    updatedCount: 0,
+    skippedCount: 0,
+    errorCount: 0,
+  });
   const saving = ref(false);
   const lastSavedAt = ref<string | null>(null);
 
@@ -110,10 +133,111 @@ export const useProjectsStore = defineStore('projects', () => {
 
   async function syncPullAll(stage: ProjectStage = 'online') {
     syncingRhtv.value = true;
+    syncProgress.value = {
+      active: true,
+      phase: 'listing',
+      currentName: '',
+      done: 0,
+      total: 0,
+      percent: 0,
+      createdCount: 0,
+      updatedCount: 0,
+      skippedCount: 0,
+      errorCount: 0,
+    };
     try {
-      const res = await apiClient.syncRhtvPullAll({ stage, skip_untitled: true, max_nodes: 120 });
+      const listRes = await apiClient.listRhtvRemoteCanvases('personal');
+      const items = listRes.canvases || [];
+      syncProgress.value.phase = 'pulling';
+      syncProgress.value.total = items.length;
+
+      const created: Array<{ project_id: string; canvas_id: string; name: string }> = [];
+      const updated: Array<{ project_id: string; canvas_id: string; name: string }> = [];
+      const skipped: Array<{ canvas_id: string; name: string; reason: string }> = [];
+      const errors: Array<{ canvas_id: string; name: string; error: string }> = [];
+
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        syncProgress.value.currentName = item.name || item.canvas_id;
+        try {
+          const r = await apiClient.syncRhtvPullItem({
+            canvas_id: item.canvas_id,
+            name: item.name,
+            node_count: item.node_count,
+            thumbnail: item.thumbnail,
+            updated_time: item.updated_time,
+            remote_order: item.remote_order,
+            stage,
+            skip_untitled: true,
+            max_nodes: 120,
+          });
+          if (r.action === 'created') {
+            created.push({ project_id: r.project_id || '', canvas_id: item.canvas_id, name: r.name });
+            syncProgress.value.createdCount = created.length;
+          } else if (r.action === 'updated') {
+            updated.push({ project_id: r.project_id || '', canvas_id: item.canvas_id, name: r.name });
+            syncProgress.value.updatedCount = updated.length;
+          } else {
+            skipped.push({ canvas_id: item.canvas_id, name: r.name, reason: r.reason || '' });
+            syncProgress.value.skippedCount = skipped.length;
+          }
+          // Refresh list incrementally so user sees cards appear live
+          if (r.action === 'created' || r.action === 'updated') {
+            await refreshList();
+          }
+        } catch (err: any) {
+          errors.push({ canvas_id: item.canvas_id, name: item.name, error: err?.message || '同步失败' });
+          syncProgress.value.errorCount = errors.length;
+        }
+        syncProgress.value.done = i + 1;
+        syncProgress.value.percent = items.length > 0 ? Math.round(((i + 1) / items.length) * 100) : 100;
+      }
+
       await refreshList();
-      return res;
+      return {
+        success: true,
+        remote_total: items.length,
+        created_count: created.length,
+        updated_count: updated.length,
+        skipped_count: skipped.length,
+        error_count: errors.length,
+        created,
+        updated,
+        skipped,
+        errors,
+      };
+    } finally {
+      syncingRhtv.value = false;
+      syncProgress.value.active = false;
+    }
+  }
+
+  async function bindProjectRhtv(
+    projectId: string,
+    payload: {
+      canvas_id?: string;
+      canvas_url?: string;
+      canvas_name?: string;
+      thumbnail?: string;
+      updated_time?: string;
+      remote_order?: number;
+      preserve_name?: boolean;
+    },
+  ): Promise<ProjectRecord> {
+    syncingRhtv.value = true;
+    try {
+      const res = await apiClient.bindProjectRhtv(projectId, payload);
+      if (activeProjectId.value === projectId) {
+        activeProjectName.value = res.project.name;
+        activeProjectStage.value = res.project.stage === 'online' ? 'online' : 'test';
+        activeRhtvBinding.value = res.project.rhtv_binding || null;
+        if (res.project.app_config) {
+          activeAppConfig.value = res.project.app_config;
+        }
+        lastSavedAt.value = res.project.updated_at;
+      }
+      await refreshList();
+      return res.project;
     } finally {
       syncingRhtv.value = false;
     }
@@ -285,6 +409,7 @@ export const useProjectsStore = defineStore('projects', () => {
     activeRhtvBinding,
     activeAppConfig,
     syncingRhtv,
+    syncProgress,
     saving,
     lastSavedAt,
     onlineProjects,
@@ -295,6 +420,7 @@ export const useProjectsStore = defineStore('projects', () => {
     refreshList,
     openProject,
     syncPullAll,
+    bindProjectRhtv,
     syncPullActive,
     syncPushActive,
     createBlankProject,

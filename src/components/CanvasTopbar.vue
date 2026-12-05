@@ -12,6 +12,7 @@ import {
   Sparkles,
   ChevronLeft,
   RotateCw,
+  Link2,
 } from 'lucide-vue-next';
 import { apiClient } from '@/api/client';
 import { useCanvasStore } from '@/stores/canvas';
@@ -26,6 +27,7 @@ const emit = defineEmits<{
   (e: 'open-settings'): void;
   (e: 'toggle-tasks'): void;
   (e: 'open-save-modal'): void;
+  (e: 'open-bind-modal'): void;
 }>();
 
 const canvas = useCanvasStore();
@@ -234,7 +236,29 @@ async function handleRestartServer() {
         >
           {{ projects.syncingRhtv ? '同步中…' : '↓ RH拉取' }}
         </button>
+        <button
+          type="button"
+          class="mode-pill"
+          :disabled="projects.syncingRhtv || isAnyRunning"
+          title="更换当前画布绑定的 RunningHub 线上画布 URL / ID"
+          @click="emit('open-bind-modal')"
+        >
+          <Link2 :size="12" />
+          换绑
+        </button>
       </div>
+      <button
+        v-else
+        type="button"
+        class="mode-pill"
+        :disabled="projects.syncingRhtv || isAnyRunning"
+        title="手动绑定 RunningHub 线上画布 URL 或从列表选择（保留原名称、封面、上线状态与 app_config）"
+        style="height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(34, 211, 238, 0.45); color: #67e8f9"
+        @click="emit('open-bind-modal')"
+      >
+        <Link2 :size="13" />
+        <span>绑定 RH</span>
+      </button>
     </div>
 
     <div class="bar-right">

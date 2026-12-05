@@ -14,7 +14,7 @@ from flask import Flask, jsonify, request, send_file, send_from_directory
 from .ark_client import ArkClient, resolve_ark_base_url, resolve_ark_key
 from .asset_store import AssetStore, kind_for_suffix, mime_for_suffix
 from .project_store import ProjectCorruptError, ProjectStore, SnapshotTooLargeError
-from .rhtv_mcp_client import DEFAULT_BRIDGE_URL, RhtvMcpClient, compute_card_sync_hash
+from .rhtv_mcp_client import DEFAULT_BRIDGE_URL, RhtvMcpClient, compute_card_sync_hash, extract_rhtv_canvas_id
 from .runninghub_client import RunningHubVideoClient, resolve_rh_base_url, resolve_rh_key
 from .settings_store import SettingsStore
 from .tensor_client import TensorCanvasClient, resolve_tensor_base_url, resolve_tensor_key
@@ -228,21 +228,144 @@ def create_app() -> Flask:
         except Exception as exc:
             return _json_error(exc, 400)
 
+    @app.post("/api/rhtv/sync/pull-item")
+    def rhtv_sync_pull_item():
+        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        cid = str(payload.get("canvas_id") or "").strip()
+        if not cid:
+            return _json_error("缺少 canvas_id", 400)
+        default_stage = str(payload.get("stage") or "online").strip().lower()
+        if default_stage not in ("online", "test"):
+            default_stage = "online"
+        skip_untitled = bool(payload.get("skip_untitled", True))
+        max_nodes = int(payload.get("max_nodes", 120))
+        name = str(payload.get("name") or "").strip()
+        ncount = int(payload.get("node_count") or 0)
+        if skip_untitled and (name.lower() == "untitled" or name == "未命名项目") and ncount <= 4:
+            return jsonify({"success": True, "action": "skipped", "canvas_id": cid, "name": name or "未命名", "reason": "临时/空画布"})
+        if max_nodes > 0 and ncount > max_nodes:
+            return jsonify({"success": True, "action": "skipped", "canvas_id": cid, "name": name, "reason": f"节点数 {ncount} 超过单次同步上限 {max_nodes}"})
+        meta: dict[str, Any] = {
+            "id": cid,
+            "name": name,
+            "thumbnail": str(payload.get("thumbnail") or "").strip(),
+            "updatedTime": str(payload.get("updated_time") or "").strip(),
+        }
+        if isinstance(payload.get("remote_order"), int):
+            meta["_remote_order"] = payload.get("remote_order")
+        try:
+            res = mcp_client.pull_single_canvas(
+                canvas_id=cid,
+                project_store=projects,
+                meta=meta,
+                default_stage=default_stage,
+            )
+            return jsonify({"success": True, **res})
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.get("/api/rhtv/canvases")
+    def rhtv_list_remote_canvases():
+        space = str(request.args.get("space") or "personal").strip() or "personal"
+        try:
+            remote_items = mcp_client.list_remote_canvases(space=space)
+            local_projects = projects.list()
+            bound_by_cid: dict[str, dict[str, str]] = {}
+            for lp in local_projects:
+                rb = lp.get("rhtv_binding") if isinstance(lp.get("rhtv_binding"), dict) else {}
+                bcid = str(rb.get("canvas_id") or "").strip()
+                if bcid:
+                    bound_by_cid[bcid] = {
+                        "project_id": str(lp.get("id") or ""),
+                        "project_name": str(lp.get("name") or ""),
+                        "stage": str(lp.get("stage") or "test"),
+                    }
+            canvases: list[dict[str, Any]] = []
+            for idx, item in enumerate(remote_items):
+                cid = str(item.get("id") or item.get("projectUuid") or item.get("uuid") or "").strip()
+                if not cid:
+                    continue
+                raw_cover = str(item.get("thumbnail") or item.get("coverUrl") or "").strip()
+                cover = "" if ("default_cover.png" in raw_cover.lower() or "/default/" in raw_cover.lower()) else raw_cover
+                bound_info = bound_by_cid.get(cid)
+                canvases.append(
+                    {
+                        "canvas_id": cid,
+                        "name": str(item.get("name") or f"RH画布-{cid}").strip(),
+                        "node_count": int(item.get("nodesCount") or 0),
+                        "thumbnail": cover,
+                        "updated_time": str(item.get("updatedTime") or ""),
+                        "remote_order": idx,
+                        "url": f"https://www.runninghub.cn/canvas/{cid}",
+                        "bound_project_id": bound_info["project_id"] if bound_info else "",
+                        "bound_project_name": bound_info["project_name"] if bound_info else "",
+                        "bound_stage": bound_info["stage"] if bound_info else "",
+                    }
+                )
+            return jsonify({"success": True, "total": len(canvases), "canvases": canvases})
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.post("/api/projects/<project_id>/rhtv/bind")
+    def rhtv_bind_project(project_id: str):
+        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        raw_input = str(payload.get("canvas_url") or payload.get("url") or payload.get("canvas_id") or "").strip()
+        canvas_id = extract_rhtv_canvas_id(raw_input)
+        if not canvas_id:
+            return _json_error("请输入有效的 RunningHub 线上画布 URL 或 canvas_id", 400)
+        preserve_name = bool(payload.get("preserve_name", True))
+        try:
+            rec = projects.get(project_id)
+            meta: dict[str, Any] = {}
+            if payload.get("canvas_name"):
+                meta["name"] = str(payload.get("canvas_name")).strip()
+            if payload.get("thumbnail"):
+                meta["thumbnail"] = str(payload.get("thumbnail")).strip()
+            if payload.get("updated_time"):
+                meta["updatedTime"] = str(payload.get("updated_time")).strip()
+            if isinstance(payload.get("remote_order"), int):
+                meta["_remote_order"] = payload.get("remote_order")
+            if not meta.get("name"):
+                try:
+                    remote_items = mcp_client.list_remote_canvases(space="personal")
+                    for idx, item in enumerate(remote_items):
+                        item_cid = str(item.get("id") or item.get("projectUuid") or item.get("uuid") or "").strip()
+                        if item_cid == canvas_id:
+                            meta = {**item, "_remote_order": idx}
+                            break
+                except Exception:
+                    pass
+            res = mcp_client.pull_single_canvas(
+                canvas_id=canvas_id,
+                project_store=projects,
+                meta=meta or None,
+                target_project_id=project_id,
+                default_stage=str(rec.get("stage") or "online"),
+                preserve_local_meta=preserve_name,
+            )
+            return jsonify({"success": True, **res})
+        except FileNotFoundError as exc:
+            return _json_error(exc, 404)
+        except Exception as exc:
+            return _json_error(exc, 400)
+
     @app.post("/api/projects/<project_id>/rhtv/pull")
     def rhtv_sync_pull_one(project_id: str):
         payload: dict[str, Any] = request.get_json(silent=True) or {}
         try:
             rec = projects.get(project_id)
             rb = rec.get("rhtv_binding") if isinstance(rec.get("rhtv_binding"), dict) else {}
-            canvas_id = str(payload.get("canvas_id") or rb.get("canvas_id") or "").strip()
+            raw_cid = str(payload.get("canvas_url") or payload.get("canvas_id") or rb.get("canvas_id") or "").strip()
+            canvas_id = extract_rhtv_canvas_id(raw_cid) or raw_cid
             if not canvas_id:
-                return _json_error("当前画布尚未绑定 RunningHub 线上 canvas_id", 400)
+                return _json_error("当前画布尚未绑定 RunningHub 线上画布，请先绑定或同步", 400)
             res = mcp_client.pull_single_canvas(
                 canvas_id=canvas_id,
                 project_store=projects,
-                meta={"name": rec.get("name") or rb.get("canvas_name")},
+                meta={"name": rb.get("canvas_name") or rec.get("name")},
                 target_project_id=project_id,
                 default_stage=str(rec.get("stage") or "online"),
+                preserve_local_meta=True,
             )
             return jsonify({"success": True, **res})
         except FileNotFoundError as exc:

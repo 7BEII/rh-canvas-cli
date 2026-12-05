@@ -20,7 +20,9 @@ import {
   ImagePlus,
   RotateCcw,
   CheckSquare,
+  Link2,
 } from 'lucide-vue-next';
+import RhtvBindModal from '@/components/RhtvBindModal.vue';
 import { apiClient } from '@/api/client';
 import { useProjectsStore } from '@/stores/projects';
 import { useCanvasStore } from '@/stores/canvas';
@@ -39,6 +41,12 @@ const restarting = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 const coverInput = ref<HTMLInputElement | null>(null);
 const coverTargetId = ref<string | null>(null);
+const bindModalTarget = ref<ProjectSummary | null>(null);
+
+function openBindModal(project: ProjectSummary) {
+  closeContextMenu();
+  bindModalTarget.value = project;
+}
 
 const selectedIds = ref<string[]>([]);
 const activeContextId = ref<string | null>(null);
@@ -329,15 +337,43 @@ function handleExportSelected() {
   canvasStore.showToast(`正在打包下载选中的 ${count} 个画布 ZIP（含素材）…`);
 }
 
+const batchProgress = ref<{
+  active: boolean;
+  kind: 'delete' | 'online' | 'test';
+  currentName: string;
+  done: number;
+  total: number;
+  percent: number;
+}>({
+  active: false,
+  kind: 'delete',
+  currentName: '',
+  done: 0,
+  total: 0,
+  percent: 0,
+});
+
 async function handleBatchStage(target: 'online' | 'test') {
   const targets = selectedProjects.value.filter((p) =>
     target === 'online' ? p.stage !== 'online' : p.stage === 'online',
   );
   if (!targets.length || batchBusy.value) return;
   batchBusy.value = true;
+  batchProgress.value = {
+    active: true,
+    kind: target,
+    currentName: targets[0]?.name || '',
+    done: 0,
+    total: targets.length,
+    percent: 0,
+  };
   try {
-    for (const p of targets) {
+    for (let i = 0; i < targets.length; i++) {
+      const p = targets[i];
+      batchProgress.value.currentName = p.name;
       await apiClient.setProjectStage(p.id, target);
+      batchProgress.value.done = i + 1;
+      batchProgress.value.percent = Math.round(((i + 1) / targets.length) * 100);
     }
     await projectsStore.refreshList();
     canvasStore.showToast(
@@ -347,27 +383,49 @@ async function handleBatchStage(target: 'online' | 'test') {
     );
     clearSelection();
   } catch (err: any) {
+    await projectsStore.refreshList();
     canvasStore.showToast(err?.message || '批量操作失败');
   } finally {
     batchBusy.value = false;
+    batchProgress.value.active = false;
   }
 }
 
 async function handleBatchDelete() {
   if (!selectedIds.value.length || batchBusy.value) return;
-  if (!window.confirm(`确定删除选中的 ${selectedIds.value.length} 个画布吗？此操作不可撤销。`)) return;
+  const targets = [...selectedProjects.value];
+  const total = targets.length || selectedIds.value.length;
+  if (!window.confirm(`确定删除选中的 ${total} 个画布吗？此操作不可撤销。`)) return;
   batchBusy.value = true;
+  const idsToDelete = targets.length ? targets.map((p) => ({ id: p.id, name: p.name })) : selectedIds.value.map((id) => ({ id, name: id }));
+  batchProgress.value = {
+    active: true,
+    kind: 'delete',
+    currentName: idsToDelete[0]?.name || '',
+    done: 0,
+    total: idsToDelete.length,
+    percent: 0,
+  };
+  let deletedCount = 0;
   try {
-    for (const id of [...selectedIds.value]) {
-      await apiClient.deleteProject(id);
+    for (let i = 0; i < idsToDelete.length; i++) {
+      const item = idsToDelete[i];
+      batchProgress.value.currentName = item.name;
+      await apiClient.deleteProject(item.id);
+      deletedCount += 1;
+      batchProgress.value.done = deletedCount;
+      batchProgress.value.percent = Math.round((deletedCount / idsToDelete.length) * 100);
+      selectedIds.value = selectedIds.value.filter((x) => x !== item.id);
     }
     await projectsStore.refreshList();
-    canvasStore.showToast(`已删除 ${selectedIds.value.length} 个画布`);
+    canvasStore.showToast(`已删除 ${deletedCount} 个画布`);
     clearSelection();
   } catch (err: any) {
-    canvasStore.showToast(err?.message || '批量删除失败');
+    await projectsStore.refreshList();
+    canvasStore.showToast(err?.message || `批量删除中断（已删除 ${deletedCount}/${idsToDelete.length}）`);
   } finally {
     batchBusy.value = false;
+    batchProgress.value.active = false;
   }
 }
 
@@ -646,6 +704,71 @@ function formatTime(iso: string) {
           class="import-progress-fill"
           :class="{ processing: importProgress.phase === 'processing' }"
           :style="{ width: `${importProgress.percent}%` }"
+        />
+      </div>
+    </div>
+
+    <div
+      v-if="batchProgress.active"
+      class="import-progress-banner"
+      :class="{ danger: batchProgress.kind === 'delete' }"
+    >
+      <div class="import-progress-meta">
+        <span class="import-progress-title">
+          <RefreshCw :size="14" class="spin" />
+          <template v-if="batchProgress.kind === 'delete'">
+            正在批量删除画布「{{ batchProgress.currentName }}」
+          </template>
+          <template v-else-if="batchProgress.kind === 'online'">
+            正在批量上架画布「{{ batchProgress.currentName }}」
+          </template>
+          <template v-else>
+            正在批量下架画布「{{ batchProgress.currentName }}」
+          </template>
+        </span>
+        <span class="import-progress-stat">
+          {{ batchProgress.done }} / {{ batchProgress.total }} · {{ batchProgress.percent }}%
+        </span>
+      </div>
+      <div class="import-progress-track">
+        <div
+          class="import-progress-fill"
+          :class="{ danger: batchProgress.kind === 'delete' }"
+          :style="{ width: `${batchProgress.percent}%` }"
+        />
+      </div>
+    </div>
+
+    <div v-if="projectsStore.syncProgress.active && !batchProgress.active && !importProgress.active" class="import-progress-banner">
+      <div class="import-progress-meta">
+        <span class="import-progress-title">
+          <RefreshCw :size="14" class="spin" />
+          <template v-if="projectsStore.syncProgress.phase === 'listing'">
+            正在获取 RunningHub 线上画布列表…
+          </template>
+          <template v-else>
+            正在同步「{{ projectsStore.syncProgress.currentName }}」
+            <span style="opacity: 0.78">
+              （新增 {{ projectsStore.syncProgress.createdCount }} · 更新 {{ projectsStore.syncProgress.updatedCount
+              }}<template v-if="projectsStore.syncProgress.skippedCount > 0"> · 跳过 {{ projectsStore.syncProgress.skippedCount }}</template
+              ><template v-if="projectsStore.syncProgress.errorCount > 0"> · 失败 {{ projectsStore.syncProgress.errorCount }}</template>）
+            </span>
+          </template>
+        </span>
+        <span class="import-progress-stat">
+          <template v-if="projectsStore.syncProgress.phase === 'listing'">读取列表中…</template>
+          <template v-else>
+            {{ projectsStore.syncProgress.done }} / {{ projectsStore.syncProgress.total }} · {{ projectsStore.syncProgress.percent }}%
+          </template>
+        </span>
+      </div>
+      <div class="import-progress-track">
+        <div
+          class="import-progress-fill"
+          :class="{ processing: projectsStore.syncProgress.phase === 'listing' }"
+          :style="{
+            width: projectsStore.syncProgress.phase === 'listing' ? '100%' : `${projectsStore.syncProgress.percent}%`,
+          }"
         />
       </div>
     </div>
@@ -954,6 +1077,18 @@ function formatTime(iso: string) {
               >
                 <Check v-if="isSelected(proj.id)" :size="12" />
               </button>
+              <span
+                v-if="proj.rhtv_binding?.canvas_id"
+                class="stage-badge"
+                :style="{
+                  left: '10px',
+                  background: 'rgba(6,182,212,0.88)',
+                  color: '#090a0d',
+                }"
+                :title="`已绑定 RH 线上画布 ${proj.rhtv_binding.canvas_id}（MCP 直接调 RH 线上画布，支持单向拉取）`"
+              >
+                MCP已绑
+              </span>
               <div class="proj-actions" @click.stop>
                 <button
                   class="btn icon publish"
@@ -1060,6 +1195,10 @@ function formatTime(iso: string) {
           <span>下架到测试版本</span>
         </button>
         <div class="ctx-sep" />
+        <button type="button" class="ctx-item accent" @click="openBindModal(contextMenu.project)">
+          <Link2 :size="14" />
+          <span>{{ contextMenu.project.rhtv_binding?.canvas_id ? '更换 RH 画布绑定' : '绑定 RH 线上画布' }}</span>
+        </button>
         <button type="button" class="ctx-item" @click="triggerChangeCover(contextMenu.project)">
           <ImagePlus :size="14" />
           <span>更换预览图</span>
@@ -1103,6 +1242,14 @@ function formatTime(iso: string) {
         </button>
       </div>
     </Teleport>
+
+    <RhtvBindModal
+      v-if="bindModalTarget"
+      :project-id="bindModalTarget.id"
+      :project-name="bindModalTarget.name"
+      :current-canvas-id="bindModalTarget.rhtv_binding?.canvas_id"
+      @close="bindModalTarget = null"
+    />
   </div>
 </template>
 
@@ -1728,6 +1875,19 @@ function formatTime(iso: string) {
   border-radius: 999px;
   background: linear-gradient(90deg, #9333ea, #c084fc);
   transition: width 0.18s ease;
+}
+
+.import-progress-banner.danger {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.import-progress-banner.danger .import-progress-stat {
+  color: #fca5a5;
+}
+
+.import-progress-fill.danger {
+  background: linear-gradient(90deg, #dc2626, #f87171);
 }
 
 .import-progress-fill.processing {
