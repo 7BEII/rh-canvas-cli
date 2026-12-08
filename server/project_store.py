@@ -462,6 +462,7 @@ class ProjectStore:
         snapshot = record.get("snapshot") or {}
         raw_cover = str(record.get("cover") or "").strip()
         cover = "" if _is_placeholder_cover(raw_cover) else raw_cover
+        preview_video = str(record.get("preview_video") or "").strip()
         summary: dict[str, Any] = {
             "schema_version": record.get("schema_version", SCHEMA_VERSION),
             "id": record["id"],
@@ -470,8 +471,10 @@ class ProjectStore:
             "created_at": record.get("created_at") or "",
             "updated_at": record.get("updated_at") or "",
             "node_count": _count_nodes(snapshot),
+            "cover": cover,
             "thumbnail": cover or _extract_thumbnail(snapshot),
             "has_custom_cover": bool(cover),
+            "preview_video": preview_video,
         }
         if stage == STAGE_ONLINE:
             summary["app_config"] = normalize_app_config(record.get("app_config"), record, strict=False)
@@ -524,6 +527,7 @@ class ProjectStore:
         snapshot: dict[str, Any] | None = None,
         stage: str = STAGE_TEST,
         cover: str = "",
+        preview_video: str = "",
         rhtv_binding: dict[str, Any] | None = None,
         updated_at: str | None = None,
     ) -> dict[str, Any]:
@@ -545,6 +549,9 @@ class ProjectStore:
             clean_cover = str(cover or "").strip()
             if clean_cover:
                 record["cover"] = clean_cover
+            clean_preview_video = str(preview_video or "").strip()
+            if clean_preview_video:
+                record["preview_video"] = clean_preview_video
             if isinstance(rhtv_binding, dict):
                 record["rhtv_binding"] = rhtv_binding
             if norm_stage == STAGE_ONLINE:
@@ -559,6 +566,7 @@ class ProjectStore:
         name: str | None = None,
         snapshot: dict[str, Any] | None = None,
         cover: str | None = None,
+        preview_video: str | None = None,
         rhtv_binding: dict[str, Any] | None = None,
         app_config: dict[str, Any] | None = None,
         updated_at: str | None = None,
@@ -579,6 +587,12 @@ class ProjectStore:
                     record["cover"] = clean_cover
                 else:
                     record.pop("cover", None)
+            if preview_video is not None:
+                clean_preview_video = str(preview_video).strip()
+                if clean_preview_video:
+                    record["preview_video"] = clean_preview_video
+                else:
+                    record.pop("preview_video", None)
             if rhtv_binding is not None:
                 if isinstance(rhtv_binding, dict) and rhtv_binding.get("canvas_id"):
                     record["rhtv_binding"] = rhtv_binding
@@ -749,6 +763,9 @@ class ProjectStore:
             clean_cover = str(test_record.get("cover") or "").strip()
             if clean_cover:
                 online_record["cover"] = clean_cover
+            clean_preview_video = str(test_record.get("preview_video") or "").strip()
+            if clean_preview_video:
+                online_record["preview_video"] = clean_preview_video
             if isinstance(test_record.get("rhtv_binding"), dict):
                 online_record["rhtv_binding"] = copy.deepcopy(test_record["rhtv_binding"])
 
@@ -874,6 +891,7 @@ class ProjectStore:
                         "name": record.get("name") or DEFAULT_PROJECT_NAME,
                         "description": cfg.get("description") or "",
                         "thumbnail": str(record.get("cover") or "").strip() or _extract_thumbnail(record.get("snapshot") or {}),
+                        "preview_video": str(record.get("preview_video") or "").strip(),
                         "inputs": cfg["inputs"],
                         "outputs": cfg["outputs"],
                         "updated_at": record.get("updated_at") or "",
@@ -891,6 +909,7 @@ class ProjectStore:
                 snapshot=source.get("snapshot"),
                 stage=STAGE_TEST,
                 cover=str(source.get("cover") or ""),
+                preview_video=str(source.get("preview_video") or ""),
             )
 
     def delete(self, project_id: str) -> None:

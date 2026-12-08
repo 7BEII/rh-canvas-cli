@@ -13,7 +13,13 @@ import {
   Rocket,
   Check,
   ZoomIn,
+  ImagePlus,
+  Upload,
+  RotateCcw,
+  Trash2,
+  Play,
 } from 'lucide-vue-next';
+import { apiClient } from '@/api/client';
 import { useCanvasStore } from '@/stores/canvas';
 import { useProjectsStore } from '@/stores/projects';
 import type { AppConfig, CanvasCard } from '@/types/canvas';
@@ -28,21 +34,146 @@ const projects = useProjectsStore();
 const saving = ref(false);
 const selectedInputId = ref('');
 const selectedOutputId = ref('');
+const coverDraft = ref('');
+const previewVideoDraft = ref('');
+const uploadingCover = ref(false);
+const uploadingVideo = ref(false);
+const coverFileInput = ref<HTMLInputElement | null>(null);
+const videoFileInput = ref<HTMLInputElement | null>(null);
+const historyVideosLoading = ref(false);
+const historyVideos = ref<Array<{ url: string; name: string; sub: string; source: 'canvas' | 'history' }>>([]);
 const zoomPreview = ref<{ url: string; name: string; isVideo: boolean } | null>(null);
 
 function isVideoUrl(url: string): boolean {
   return /\.(mp4|mov|webm|mkv)(\?|$)/i.test(url);
 }
 
-function openZoomPreview(card: CanvasCard) {
-  const url = cardMediaUrl(card);
+function openZoomMedia(url: string, name: string) {
   if (!url) return;
   zoomPreview.value = {
     url,
-    name: card.name || card.id,
+    name,
     isVideo: isVideoUrl(url),
   };
 }
+
+function openZoomPreview(card: CanvasCard) {
+  const url = cardMediaUrl(card);
+  if (!url) return;
+  openZoomMedia(url, card.name || card.id);
+}
+
+function handleHoverVideoEnter(e: Event) {
+  const v = e.currentTarget as HTMLVideoElement | null;
+  if (!v) return;
+  v.play().catch(() => {});
+}
+
+function handleHoverVideoLeave(e: Event) {
+  const v = e.currentTarget as HTMLVideoElement | null;
+  if (!v) return;
+  v.pause();
+  try {
+    v.currentTime = 0;
+  } catch {
+    // ignore seek error before metadata loads
+  }
+}
+
+function formatShortTime(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function loadHistoryVideos() {
+  historyVideosLoading.value = true;
+  try {
+    const seen = new Set<string>();
+    const list: Array<{ url: string; name: string; sub: string; source: 'canvas' | 'history' }> = [];
+
+    // 1. Current canvas video nodes first
+    for (const c of canvas.cards) {
+      const url = cardMediaUrl(c);
+      if (url && isVideoUrl(url) && !seen.has(url)) {
+        seen.add(url);
+        list.push({
+          url,
+          name: c.name || c.id,
+          sub: '当前画布节点',
+          source: 'canvas',
+        });
+      }
+    }
+
+    // 2. All historical output videos
+    const res = await apiClient.listOutputs();
+    for (const item of res.outputs || []) {
+      if (item.kind !== 'video' || !item.url || seen.has(item.url)) continue;
+      seen.add(item.url);
+      const label = item.meta?.name || item.name;
+      const timeStr = formatShortTime(item.created_at);
+      const modelStr = item.meta?.model || item.meta?.provider || '';
+      const subParts = [timeStr, modelStr].filter(Boolean);
+      list.push({
+        url: item.url,
+        name: label,
+        sub: subParts.join(' · ') || '历史视频',
+        source: 'history',
+      });
+    }
+    historyVideos.value = list;
+  } catch {
+    // ignore fetch error; user can still upload local video
+  } finally {
+    historyVideosLoading.value = false;
+  }
+}
+
+async function handleCoverFileChange(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  uploadingCover.value = true;
+  try {
+    const uploaded = await apiClient.uploadAsset(file);
+    coverDraft.value = uploaded.asset.url;
+    canvas.showToast('封面已上传，点击保存或发布后生效');
+  } catch (err: any) {
+    canvas.showToast(`封面上传失败：${err?.message || '未知错误'}`);
+  } finally {
+    uploadingCover.value = false;
+  }
+}
+
+async function handleVideoFileChange(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  uploadingVideo.value = true;
+  try {
+    const uploaded = await apiClient.uploadAsset(file);
+    previewVideoDraft.value = uploaded.asset.url;
+    canvas.showToast('演示视频已上传，点击保存或发布后生效');
+  } catch (err: any) {
+    canvas.showToast(`视频上传失败：${err?.message || '未知错误'}`);
+  } finally {
+    uploadingVideo.value = false;
+  }
+}
+
+const activeProjectSummary = computed(() =>
+  projects.projects.find((p) => p.id === projects.activeProjectId) || null,
+);
+
+const effectiveCoverPreview = computed(() => {
+  if (coverDraft.value) return coverDraft.value;
+  return activeProjectSummary.value?.thumbnail || selectedOutputThumb.value || selectedInputThumb.value || '';
+});
 
 function sortByCanvasOrder(cards: CanvasCard[]): CanvasCard[] {
   return [...cards].sort((a, b) => {
@@ -225,6 +356,11 @@ onMounted(() => {
   autoDetectDefaults();
   if (inValid) selectedInputId.value = savedIn;
   if (outValid) selectedOutputId.value = savedOut;
+
+  coverDraft.value = projects.activeProjectCover || activeProjectSummary.value?.cover || '';
+  previewVideoDraft.value = projects.activeProjectPreviewVideo || activeProjectSummary.value?.preview_video || '';
+  void loadHistoryVideos();
+
   window.addEventListener('keydown', handleModalKeydown);
 });
 
@@ -317,13 +453,17 @@ async function handleConfirmSave(publishOnline = false) {
         : [],
     };
 
-    await projects.saveActive(canvas.buildSnapshot(), undefined, nextAppConfig);
+    await projects.saveActive(canvas.buildSnapshot(), undefined, nextAppConfig, {
+      cover: coverDraft.value,
+      preview_video: previewVideoDraft.value,
+    });
     if (publishOnline && projects.activeProjectStage !== 'online') {
       await projects.publishProject(projects.activeProjectId);
       canvas.showToast(
         `已保存并发布到上线版本（测试版独立保留）：loadimage → ${inCard?.name || '未选'} · save_video → ${outCard?.name || '未选'}`,
       );
     } else {
+      await projects.refreshList();
       const stageLabel = projects.activeProjectStage === 'online' ? '上线版本' : '测试版本';
       canvas.showToast(
         `已保存到${stageLabel}：loadimage → ${inCard?.name || '未选'} · save_video → ${outCard?.name || '未选'}`,
@@ -511,6 +651,196 @@ async function handleConfirmSave(publishOnline = false) {
                 <span>模型：</span>
                 <span>{{ outputModelLabel(selectedOutputCard) }}</span>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 预览封面与演示视频 -->
+        <section class="slot-box">
+          <div class="slot-head">
+            <span class="slot-key cover"><ImagePlus :size="13" /> 预览封面 · 卡片视频</span>
+            <span class="slot-desc">一个卡片对应一个演示视频（可选历史记录）与自定义封面图</span>
+          </div>
+
+          <div class="media-pair-grid">
+            <!-- 3a. 自定义卡片封面 -->
+            <div class="media-panel">
+              <div
+                class="media-preview-box"
+                :title="effectiveCoverPreview ? '点击放大预览封面' : '暂无封面'"
+                @click="effectiveCoverPreview && openZoomMedia(effectiveCoverPreview, '卡片封面预览')"
+              >
+                <video
+                  v-if="effectiveCoverPreview && isVideoUrl(effectiveCoverPreview)"
+                  :src="effectiveCoverPreview"
+                  muted
+                  loop
+                  playsinline
+                  preload="metadata"
+                  @mouseenter="handleHoverVideoEnter"
+                  @mouseleave="handleHoverVideoLeave"
+                />
+                <img
+                  v-else-if="effectiveCoverPreview"
+                  :src="effectiveCoverPreview"
+                  alt="卡片封面"
+                  referrerpolicy="no-referrer"
+                />
+                <ImageIcon v-else :size="20" class="muted-ico" />
+                <span class="media-pill" :class="{ custom: Boolean(coverDraft) }">
+                  {{ coverDraft ? '自定义封面' : '默认封面' }}
+                </span>
+              </div>
+              <div class="media-panel-info">
+                <div class="media-panel-title">卡片封面</div>
+                <div class="media-panel-sub">
+                  {{ coverDraft ? '已使用自定义上传封面' : '未上传时自动使用画布缩略图' }}
+                </div>
+                <div class="media-panel-actions">
+                  <button
+                    type="button"
+                    class="mini-btn primary"
+                    :disabled="uploadingCover"
+                    @click="coverFileInput?.click()"
+                  >
+                    <Upload :size="11" />
+                    <span>{{ uploadingCover ? '上传中…' : '上传封面' }}</span>
+                  </button>
+                  <button
+                    v-if="coverDraft"
+                    type="button"
+                    class="mini-btn"
+                    title="清除自定义封面，恢复默认"
+                    @click="coverDraft = ''"
+                  >
+                    <RotateCcw :size="11" />
+                    <span>恢复默认</span>
+                  </button>
+                </div>
+              </div>
+              <input
+                ref="coverFileInput"
+                type="file"
+                accept="image/*,video/*"
+                hidden
+                @change="handleCoverFileChange"
+              />
+            </div>
+
+            <!-- 3b. 卡片演示视频（一个卡片一个视频） -->
+            <div class="media-panel">
+              <div
+                class="media-preview-box"
+                :title="previewVideoDraft ? '点击放大播放演示视频' : '未绑定演示视频'"
+                @click="previewVideoDraft && openZoomMedia(previewVideoDraft, '卡片演示视频')"
+              >
+                <video
+                  v-if="previewVideoDraft"
+                  :src="previewVideoDraft"
+                  muted
+                  loop
+                  playsinline
+                  preload="metadata"
+                  @mouseenter="handleHoverVideoEnter"
+                  @mouseleave="handleHoverVideoLeave"
+                />
+                <Film v-else :size="20" class="muted-ico" />
+                <span class="media-pill" :class="{ custom: Boolean(previewVideoDraft) }">
+                  {{ previewVideoDraft ? '已绑视频' : '未选视频' }}
+                </span>
+              </div>
+              <div class="media-panel-info">
+                <div class="media-panel-title">卡片演示视频</div>
+                <div class="media-panel-sub" :title="previewVideoDraft || ''">
+                  {{
+                    previewVideoDraft
+                      ? historyVideos.find((v) => v.url === previewVideoDraft)?.name || '已选择 1 个演示视频'
+                      : '从下方历史记录任选一个，或上传本地视频'
+                  }}
+                </div>
+                <div class="media-panel-actions">
+                  <button
+                    type="button"
+                    class="mini-btn"
+                    :disabled="uploadingVideo"
+                    @click="videoFileInput?.click()"
+                  >
+                    <Upload :size="11" />
+                    <span>{{ uploadingVideo ? '上传中…' : '上传视频' }}</span>
+                  </button>
+                  <button
+                    v-if="previewVideoDraft"
+                    type="button"
+                    class="mini-btn danger"
+                    title="移除该卡片的演示视频"
+                    @click="previewVideoDraft = ''"
+                  >
+                    <Trash2 :size="11" />
+                    <span>清空</span>
+                  </button>
+                </div>
+              </div>
+              <input
+                ref="videoFileInput"
+                type="file"
+                accept="video/*"
+                hidden
+                @change="handleVideoFileChange"
+              />
+            </div>
+          </div>
+
+          <!-- 历史视频选择器 -->
+          <div class="history-video-wrap">
+            <div class="history-video-head">
+              <span>选择历史记录视频（悬停预览 · 单击绑定到此卡片）</span>
+              <span class="history-count">{{ historyVideosLoading ? '加载中…' : `共 ${historyVideos.length} 个` }}</span>
+            </div>
+            <div v-if="historyVideos.length" class="node-grid history-grid">
+              <div
+                v-for="(hv, idx) in historyVideos"
+                :key="hv.url"
+                class="node-pick-card cover-card"
+                :class="{ active: previewVideoDraft === hv.url }"
+                role="button"
+                tabindex="0"
+                @click="previewVideoDraft = previewVideoDraft === hv.url ? '' : hv.url"
+                @keydown.enter.prevent="previewVideoDraft = previewVideoDraft === hv.url ? '' : hv.url"
+              >
+                <div class="pick-thumb history-thumb">
+                  <video
+                    :src="hv.url"
+                    muted
+                    loop
+                    playsinline
+                    preload="metadata"
+                    @mouseenter="handleHoverVideoEnter"
+                    @mouseleave="handleHoverVideoLeave"
+                  />
+                  <span class="order-badge">
+                    <Play :size="9" class="inline-play" />
+                    {{ hv.source === 'canvas' ? '画布' : `#${idx + 1}` }}
+                  </span>
+                  <span v-if="previewVideoDraft === hv.url" class="picked-badge cover" title="已选为卡片视频">
+                    <Check :size="11" />
+                  </span>
+                  <button
+                    type="button"
+                    class="zoom-btn"
+                    title="放大播放视频"
+                    @click.stop="openZoomMedia(hv.url, hv.name)"
+                  >
+                    <ZoomIn :size="12" />
+                  </button>
+                </div>
+                <div class="pick-info">
+                  <div class="pick-name" :title="hv.name">{{ hv.name }}</div>
+                  <div class="pick-sub" :title="hv.sub">{{ hv.sub }}</div>
+                </div>
+              </div>
+            </div>
+            <div v-else-if="!historyVideosLoading" class="empty-candidates">
+              暂无历史生成视频，可点击上方「上传视频」自定义添加
             </div>
           </div>
         </section>
@@ -721,6 +1051,192 @@ async function handleConfirmSave(publishOnline = false) {
   background: rgba(245, 158, 11, 0.16);
   color: #fcd34d;
   border: 1px solid rgba(245, 158, 11, 0.36);
+}
+
+.slot-key.cover {
+  background: rgba(168, 85, 247, 0.18);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+}
+
+.media-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .media-pair-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.media-panel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--bg-primary);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.media-preview-box {
+  position: relative;
+  width: 62px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  cursor: zoom-in;
+}
+
+.media-preview-box img,
+.media-preview-box video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.media-pill {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  background: rgba(9, 11, 20, 0.78);
+  color: #d1d5db;
+  backdrop-filter: blur(4px);
+}
+
+.media-pill.custom {
+  background: rgba(147, 51, 234, 0.88);
+  color: #ffffff;
+}
+
+.media-panel-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.media-panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.media-panel-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-panel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mini-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--line-strong);
+}
+
+.mini-btn.primary {
+  background: rgba(147, 51, 234, 0.22);
+  border-color: rgba(168, 85, 247, 0.48);
+  color: #e9d5ff;
+}
+
+.mini-btn.primary:hover:not(:disabled) {
+  background: rgba(147, 51, 234, 0.34);
+}
+
+.mini-btn.danger {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+.mini-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.history-video-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.history-video-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.history-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.history-grid {
+  max-height: 158px;
+}
+
+.history-thumb {
+  height: 78px;
+}
+
+.node-pick-card.cover-card:hover {
+  border-color: rgba(192, 132, 252, 0.6);
+}
+
+.node-pick-card.cover-card.active {
+  border-color: #a855f7;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.28);
+}
+
+.picked-badge.cover {
+  background: #a855f7;
+  color: #ffffff;
+}
+
+.inline-play {
+  display: inline-block;
+  vertical-align: -1px;
+  margin-right: 2px;
 }
 
 .slot-desc {

@@ -153,8 +153,10 @@ export interface ProjectSummary {
   created_at: string;
   updated_at: string;
   node_count: number;
+  cover?: string;
   thumbnail?: string;
   has_custom_cover?: boolean;
+  preview_video?: string;
   source_test_id?: string;
   published_online_id?: string;
   rhtv_binding?: RhtvBinding;

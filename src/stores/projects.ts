@@ -20,6 +20,8 @@ export const useProjectsStore = defineStore('projects', () => {
   const activeProjectId = ref<string | null>(null);
   const activeProjectName = ref('未命名画布');
   const activeProjectStage = ref<ProjectStage>('test');
+  const activeProjectCover = ref('');
+  const activeProjectPreviewVideo = ref('');
   const activeRhtvBinding = ref<RhtvBinding | null>(null);
   const activeAppConfig = ref<AppConfig | null>(null);
   const syncingRhtv = ref(false);
@@ -125,6 +127,8 @@ export const useProjectsStore = defineStore('projects', () => {
     activeProjectId.value = res.project.id;
     activeProjectName.value = res.project.name;
     activeProjectStage.value = res.project.stage === 'online' ? 'online' : 'test';
+    activeProjectCover.value = res.project.cover || '';
+    activeProjectPreviewVideo.value = res.project.preview_video || '';
     activeRhtvBinding.value = res.project.rhtv_binding || null;
     activeAppConfig.value = res.project.app_config || null;
     lastSavedAt.value = res.project.updated_at;
@@ -159,6 +163,20 @@ export const useProjectsStore = defineStore('projects', () => {
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
         syncProgress.value.currentName = item.name || item.canvas_id;
+
+        // Incremental fast-skip: already bound in same stage with unchanged remote updated_time & node count
+        const remoteUpdated = String(item.updated_time || '').trim();
+        const boundUpdated = String(item.bound_remote_updated_at || '').trim();
+        const sameStage = !item.bound_stage || item.bound_stage === stage;
+        const nodesUnchanged = !item.node_count || item.bound_node_count === item.node_count;
+        if (item.bound_project_id && sameStage && remoteUpdated && boundUpdated && remoteUpdated === boundUpdated && nodesUnchanged) {
+          skipped.push({ canvas_id: item.canvas_id, name: item.name || item.canvas_id, reason: '远端未更新，已跳过' });
+          syncProgress.value.skippedCount = skipped.length;
+          syncProgress.value.done = i + 1;
+          syncProgress.value.percent = items.length > 0 ? Math.round(((i + 1) / items.length) * 100) : 100;
+          continue;
+        }
+
         try {
           const r = await apiClient.syncRhtvPullItem({
             canvas_id: item.canvas_id,
@@ -169,6 +187,7 @@ export const useProjectsStore = defineStore('projects', () => {
             remote_order: item.remote_order,
             stage,
             skip_untitled: true,
+            skip_unchanged: true,
             max_nodes: 120,
           });
           if (r.action === 'created') {
@@ -249,6 +268,8 @@ export const useProjectsStore = defineStore('projects', () => {
     try {
       const res = await apiClient.syncRhtvPullOne(activeProjectId.value);
       activeProjectName.value = res.project.name;
+      activeProjectCover.value = res.project.cover || '';
+      activeProjectPreviewVideo.value = res.project.preview_video || '';
       activeRhtvBinding.value = res.project.rhtv_binding || null;
       activeAppConfig.value = res.project.app_config || null;
       lastSavedAt.value = res.project.updated_at;
@@ -309,7 +330,12 @@ export const useProjectsStore = defineStore('projects', () => {
     return res;
   }
 
-  async function saveActive(snapshot: CanvasSnapshot, name?: string, appConfig?: AppConfig) {
+  async function saveActive(
+    snapshot: CanvasSnapshot,
+    name?: string,
+    appConfig?: AppConfig,
+    media?: { cover?: string; preview_video?: string },
+  ) {
     if (!activeProjectId.value) return;
     saving.value = true;
     try {
@@ -317,9 +343,13 @@ export const useProjectsStore = defineStore('projects', () => {
         name: name ?? activeProjectName.value,
         snapshot,
         ...(appConfig ? { app_config: appConfig } : {}),
+        ...(media && media.cover !== undefined ? { cover: media.cover } : {}),
+        ...(media && media.preview_video !== undefined ? { preview_video: media.preview_video } : {}),
       });
       activeProjectName.value = res.project.name;
       activeProjectStage.value = res.project.stage === 'online' ? 'online' : 'test';
+      activeProjectCover.value = res.project.cover || '';
+      activeProjectPreviewVideo.value = res.project.preview_video || '';
       activeRhtvBinding.value = res.project.rhtv_binding || null;
       if (res.project.app_config) {
         activeAppConfig.value = res.project.app_config;
@@ -334,6 +364,10 @@ export const useProjectsStore = defineStore('projects', () => {
         created_at: res.project.created_at,
         updated_at: res.project.updated_at,
         node_count: res.project.node_count,
+        cover: res.project.cover || '',
+        has_custom_cover: Boolean(res.project.cover),
+        ...(res.project.cover ? { thumbnail: res.project.cover } : {}),
+        preview_video: res.project.preview_video || '',
         rhtv_binding: res.project.rhtv_binding,
         app_config: res.project.app_config,
       };
@@ -354,6 +388,9 @@ export const useProjectsStore = defineStore('projects', () => {
 
   async function updateProjectCover(id: string, cover: string) {
     await apiClient.updateProject(id, { cover });
+    if (activeProjectId.value === id) {
+      activeProjectCover.value = cover;
+    }
     await refreshList();
   }
 
@@ -391,6 +428,8 @@ export const useProjectsStore = defineStore('projects', () => {
 
   function closeEditor() {
     activeProjectId.value = null;
+    activeProjectCover.value = '';
+    activeProjectPreviewVideo.value = '';
     activeRhtvBinding.value = null;
     activeAppConfig.value = null;
   }
@@ -408,6 +447,8 @@ export const useProjectsStore = defineStore('projects', () => {
     activeProjectId,
     activeProjectName,
     activeProjectStage,
+    activeProjectCover,
+    activeProjectPreviewVideo,
     activeRhtvBinding,
     activeAppConfig,
     syncingRhtv,

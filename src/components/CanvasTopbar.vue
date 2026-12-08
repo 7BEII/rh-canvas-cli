@@ -37,10 +37,17 @@ const editingName = ref(false);
 const draftName = ref('');
 const elapsedSec = ref(0);
 const restarting = ref(false);
+const completingPrompts = ref(false);
 let timer: ReturnType<typeof setInterval> | null = null;
 
 const runningCard = computed(() => canvas.cards.find((c) => c.status === 'running') || null);
 const isAnyRunning = computed(() => canvas.running || Boolean(runningCard.value));
+const missingPromptCount = computed(
+  () =>
+    canvas.cards.filter(
+      (c) => (c.type === 'image' || c.type === 'video') && !(c.prompt || '').trim(),
+    ).length,
+);
 
 watch(
   isAnyRunning,
@@ -94,6 +101,41 @@ async function handlePullRhtv() {
     }
   } catch (err: any) {
     canvas.showToast(`拉取同步失败：${err?.message || '未知错误'}`);
+  }
+}
+
+async function handleAiCompletePrompts() {
+  if (completingPrompts.value || !projects.activeProjectId) return;
+  if (missingPromptCount.value === 0) {
+    canvas.showToast('当前画布所有生图/视频节点均已有提示词');
+    return;
+  }
+  completingPrompts.value = true;
+  try {
+    canvas.showToast(`正在调用 AI 视觉模型补全 ${missingPromptCount.value} 个节点的提示词…`);
+    const snapshot = canvas.buildSnapshot();
+    const res = await apiClient.aiCompletePrompts(projects.activeProjectId, { snapshot });
+    if (res.updated_count > 0 && res.project?.snapshot) {
+      for (const item of res.updated) {
+        const card = canvas.cards.find((c) => c.id === item.card_id);
+        if (card) {
+          card.prompt = item.prompt;
+        }
+      }
+      canvas.showToast(
+        res.error_count > 0
+          ? `AI 已补全 ${res.updated_count} 个节点提示词（${res.error_count} 个失败）`
+          : `AI 已自动补全并保存 ${res.updated_count} 个节点提示词`,
+      );
+    } else if (res.error_count > 0) {
+      canvas.showToast(`AI 补全失败：${res.errors?.[0]?.error || '未知错误'}`);
+    } else {
+      canvas.showToast('未发现需要补全的空提示词节点');
+    }
+  } catch (err: any) {
+    canvas.showToast(`AI 补全失败：${err?.message || '未知错误'}`);
+  } finally {
+    completingPrompts.value = false;
   }
 }
 
@@ -224,6 +266,20 @@ async function handleRestartServer() {
 
       <button class="pill-icon-btn" type="button" title="打包导出画布 ZIP（含素材）" @click="handleExportZip">
         <Download :size="15" />
+      </button>
+
+      <button
+        v-if="missingPromptCount > 0 || completingPrompts"
+        type="button"
+        class="mode-pill"
+        :disabled="completingPrompts || isAnyRunning"
+        :title="`使用 AI 视觉模型自动识别参考图与产物，补全当前画布 ${missingPromptCount} 个缺失提示词的节点`"
+        style="height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(192, 132, 252, 0.55); background: rgba(168, 85, 247, 0.16); color: #e9d5ff"
+        @click="handleAiCompletePrompts"
+      >
+        <Loader2 v-if="completingPrompts" :size="12" class="spin" />
+        <Sparkles v-else :size="12" />
+        {{ completingPrompts ? 'AI补全中…' : `AI补全提示词 (${missingPromptCount})` }}
       </button>
 
       <div v-if="projects.activeRhtvBinding?.canvas_id" class="mode-switch" :title="`已绑定 RH 画布 ${projects.activeRhtvBinding.canvas_id}`">

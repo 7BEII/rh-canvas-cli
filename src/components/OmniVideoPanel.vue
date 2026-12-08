@@ -6,6 +6,7 @@ import {
   Eye,
   Film,
   Image as ImageIcon,
+  Loader2,
   Palette,
   Play,
   Plus,
@@ -15,6 +16,7 @@ import {
 import { apiClient } from '@/api/client';
 import { NODE_DEFS } from '@/data/nodeDefs';
 import { useCanvasStore } from '@/stores/canvas';
+import { useProjectsStore } from '@/stores/projects';
 import type { CanvasCard, LocalMediaRef, VideoGenMode } from '@/types/canvas';
 
 interface MediaSlot {
@@ -36,10 +38,12 @@ const props = defineProps<{
 }>();
 
 const canvas = useCanvasStore();
+const projects = useProjectsStore();
 const fileInput = ref<HTMLInputElement | null>(null);
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
 const backdropRef = ref<HTMLDivElement | null>(null);
 const uploading = ref(false);
+const aiCompleting = ref(false);
 const previewSlot = ref<MediaSlot | null>(null);
 const mentionOpen = ref(false);
 const mentionQuery = ref('');
@@ -268,6 +272,69 @@ function handlePromptInput() {
   }
 }
 
+function normalizePastedRhPrompt(raw: string): string {
+  // Strip invisible zero-width / object-replacement characters copied from RH rich-text chips
+  let text = raw.replace(/[\u200B-\u200D\u2060\uFEFF\uFFFC]/g, '');
+  text = text.replace(/＠/g, '@');
+  // Normalize wrapped or spaced mentions like "{@图片1}", "@图片1 }", "@ 视频 1" -> "@图片1"
+  text = text.replace(/\{?\s*@\s*(图片|视频|音频)\s*(\d+)\s*\}?/g, '@$1$2');
+  return text;
+}
+
+function handlePromptPaste(e: ClipboardEvent) {
+  const raw = e.clipboardData?.getData('text/plain');
+  if (!raw) return;
+  const cleaned = normalizePastedRhPrompt(raw);
+  if (cleaned === raw) {
+    nextTick(() => syncScroll());
+    return;
+  }
+  e.preventDefault();
+  const el = textareaRef.value;
+  const cur = props.card.prompt || '';
+  const start = el?.selectionStart ?? cur.length;
+  const end = el?.selectionEnd ?? start;
+  props.card.prompt = cur.slice(0, start) + cleaned + cur.slice(end);
+  notifyChange();
+  nextTick(() => {
+    if (el) {
+      const nextPos = start + cleaned.length;
+      el.selectionStart = nextPos;
+      el.selectionEnd = nextPos;
+    }
+    syncScroll();
+  });
+  canvas.showToast('已自动清洗并识别 RH 提示词中的 @引用标签');
+}
+
+async function handleAiCompleteCard() {
+  if (aiCompleting.value || !projects.activeProjectId) return;
+  aiCompleting.value = true;
+  try {
+    const overwrite = Boolean((props.card.prompt || '').trim());
+    canvas.showToast(overwrite ? '正在用 AI 重新生成当前节点提示词…' : '正在用 AI 自动补全当前节点提示词…');
+    const snapshot = canvas.buildSnapshot();
+    const res = await apiClient.aiCompletePrompts(projects.activeProjectId, {
+      card_id: props.card.id,
+      overwrite,
+      snapshot,
+    });
+    const hit = res.updated?.find((u) => u.card_id === props.card.id);
+    if (hit?.prompt) {
+      props.card.prompt = hit.prompt;
+      notifyChange();
+      nextTick(() => syncScroll());
+      canvas.showToast(`AI 提示词补全完成（${hit.length} 字）`);
+    } else if (res.error_count > 0) {
+      canvas.showToast(`AI 补全失败：${res.errors?.[0]?.error || '未知错误'}`);
+    }
+  } catch (err: any) {
+    canvas.showToast(`AI 补全失败：${err?.message || '未知错误'}`);
+  } finally {
+    aiCompleting.value = false;
+  }
+}
+
 function handlePromptKeydown(e: KeyboardEvent) {
   if (!mentionOpen.value || !filteredMentionSlots.value.length) return;
   if (e.key === 'ArrowDown') {
@@ -421,15 +488,29 @@ function closeMentionSoon() {
           {{ tab.label }}
         </button>
       </div>
-      <button
-        type="button"
-        class="smart-ref-btn"
-        title="根据当前挂载的图片/视频/音频自动生成 @引用 描述"
-        @click="applySmartReference"
-      >
-        <Sparkles :size="12" />
-        <span>智能引用</span>
-      </button>
+      <div style="display: flex; align-items: center; gap: 6px">
+        <button
+          type="button"
+          class="smart-ref-btn"
+          :disabled="aiCompleting"
+          title="使用 AI 视觉模型自动识别上游参考图/视频/音频，反推补全当前节点提示词"
+          style="border-color: rgba(192, 132, 252, 0.5); background: rgba(168, 85, 247, 0.16); color: #e9d5ff"
+          @click="handleAiCompleteCard"
+        >
+          <Loader2 v-if="aiCompleting" :size="12" class="spin" />
+          <Sparkles v-else :size="12" />
+          <span>{{ aiCompleting ? 'AI补全中…' : 'AI补全' }}</span>
+        </button>
+        <button
+          type="button"
+          class="smart-ref-btn"
+          title="根据当前挂载的图片/视频/音频自动生成 @引用 描述"
+          @click="applySmartReference"
+        >
+          <Sparkles :size="12" />
+          <span>智能引用</span>
+        </button>
+      </div>
     </div>
 
     <!-- Media Reference Slot Tray -->
@@ -521,6 +602,7 @@ function closeMentionSoon() {
         rows="5"
         placeholder="输入视频描述，键入 @ 可快速引用 @图片1、@视频1、@音频1，或点击上方素材卡片插入…"
         @input="handlePromptInput"
+        @paste="handlePromptPaste"
         @scroll="syncScroll"
         @keydown="handlePromptKeydown"
         @blur="closeMentionSoon"

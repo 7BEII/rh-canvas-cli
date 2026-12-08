@@ -14,6 +14,7 @@ from flask import Flask, jsonify, request, send_file, send_from_directory
 from .ark_client import ArkClient, resolve_ark_base_url, resolve_ark_key
 from .asset_store import AssetStore, kind_for_suffix, mime_for_suffix
 from .project_store import ProjectCorruptError, ProjectStore, SnapshotTooLargeError
+from .prompt_completer import complete_missing_prompts_in_snapshot
 from .rhtv_mcp_client import DEFAULT_BRIDGE_URL, RhtvMcpClient, compute_card_sync_hash, extract_rhtv_canvas_id
 from .runninghub_client import RunningHubVideoClient, resolve_rh_base_url, resolve_rh_key
 from .settings_store import SettingsStore
@@ -236,13 +237,30 @@ def create_app() -> Flask:
         # RH 同步拉取统一落入测试版本，只匹配/更新 test 分区，绝不覆盖 online
         default_stage = "test"
         skip_untitled = bool(payload.get("skip_untitled", True))
+        skip_unchanged = bool(payload.get("skip_unchanged", True))
         max_nodes = int(payload.get("max_nodes", 120))
         name = str(payload.get("name") or "").strip()
         ncount = int(payload.get("node_count") or 0)
+        remote_updated = str(payload.get("updated_time") or "").strip()
         if skip_untitled and (name.lower() == "untitled" or name == "未命名项目") and ncount <= 4:
             return jsonify({"success": True, "action": "skipped", "canvas_id": cid, "name": name or "未命名", "reason": "临时/空画布"})
         if max_nodes > 0 and ncount > max_nodes:
             return jsonify({"success": True, "action": "skipped", "canvas_id": cid, "name": name, "reason": f"节点数 {ncount} 超过单次同步上限 {max_nodes}"})
+        if skip_unchanged and remote_updated:
+            existing = projects.find_by_rhtv_canvas_id(cid, stage=default_stage)
+            if existing is not None:
+                rb = existing.get("rhtv_binding") if isinstance(existing.get("rhtv_binding"), dict) else {}
+                prev_updated = str(rb.get("remote_updated_at") or "").strip()
+                prev_nodes = int(rb.get("node_count") or 0)
+                if prev_updated and prev_updated == remote_updated and (ncount <= 0 or prev_nodes == ncount):
+                    return jsonify({
+                        "success": True,
+                        "action": "skipped",
+                        "canvas_id": cid,
+                        "project_id": str(existing.get("id") or ""),
+                        "name": str(existing.get("name") or name or cid),
+                        "reason": "远端未更新，已跳过",
+                    })
         meta: dict[str, Any] = {
             "id": cid,
             "name": name,
@@ -269,7 +287,7 @@ def create_app() -> Flask:
         try:
             remote_items = mcp_client.list_remote_canvases(space=space)
             local_projects = projects.list()
-            bound_by_cid: dict[str, dict[str, str]] = {}
+            bound_by_cid: dict[str, dict[str, Any]] = {}
             for lp in local_projects:
                 rb = lp.get("rhtv_binding") if isinstance(lp.get("rhtv_binding"), dict) else {}
                 bcid = str(rb.get("canvas_id") or "").strip()
@@ -281,6 +299,8 @@ def create_app() -> Flask:
                             "project_id": str(lp.get("id") or ""),
                             "project_name": str(lp.get("name") or ""),
                             "stage": lp_stage,
+                            "remote_updated_at": str(rb.get("remote_updated_at") or "").strip(),
+                            "node_count": int(rb.get("node_count") or 0),
                         }
             canvases: list[dict[str, Any]] = []
             for idx, item in enumerate(remote_items):
@@ -302,6 +322,8 @@ def create_app() -> Flask:
                         "bound_project_id": bound_info["project_id"] if bound_info else "",
                         "bound_project_name": bound_info["project_name"] if bound_info else "",
                         "bound_stage": bound_info["stage"] if bound_info else "",
+                        "bound_remote_updated_at": bound_info["remote_updated_at"] if bound_info else "",
+                        "bound_node_count": bound_info["node_count"] if bound_info else 0,
                     }
                 )
             return jsonify({"success": True, "total": len(canvases), "canvases": canvases})
@@ -383,6 +405,38 @@ def create_app() -> Flask:
             rec = projects.get(project_id)
             res = mcp_client.push_canvas_changes(record=rec, project_store=projects, data_root=DATA_DIR)
             return jsonify(res)
+        except FileNotFoundError as exc:
+            return _json_error(exc, 404)
+        except Exception as exc:
+            return _json_error(exc, 400)
+
+    @app.post("/api/projects/<project_id>/ai-complete-prompts")
+    def ai_complete_project_prompts(project_id: str):
+        payload: dict[str, Any] = request.get_json(silent=True) or {}
+        card_id = str(payload.get("card_id") or "").strip() or None
+        overwrite = bool(payload.get("overwrite", False))
+        vlm_model = str(payload.get("model") or "").strip() or None
+        incoming_snapshot = payload.get("snapshot")
+        try:
+            rec = projects.get(project_id)
+            snapshot = incoming_snapshot if isinstance(incoming_snapshot, dict) else rec.get("snapshot")
+            if not isinstance(snapshot, dict):
+                return _json_error("画布快照数据无效", 400)
+            cfg = settings.load()
+            result = complete_missing_prompts_in_snapshot(
+                snapshot=snapshot,
+                project_name=str(rec.get("name") or ""),
+                config=cfg,
+                data_root=DATA_DIR,
+                card_id=card_id,
+                overwrite=overwrite,
+                vlm_model=vlm_model,
+            )
+            if result["updated_count"] > 0:
+                updated_rec = projects.update(project_id, snapshot=snapshot)
+            else:
+                updated_rec = rec
+            return jsonify({"success": True, **result, "project": updated_rec})
         except FileNotFoundError as exc:
             return _json_error(exc, 404)
         except Exception as exc:
@@ -515,6 +569,7 @@ def create_app() -> Flask:
                 name=payload.get("name"),
                 snapshot=snap,
                 cover=payload.get("cover"),
+                preview_video=payload.get("preview_video"),
                 rhtv_binding=next_binding,
                 app_config=payload.get("app_config"),
             )

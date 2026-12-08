@@ -273,6 +273,7 @@ export const apiClient = {
     remote_order?: number;
     stage?: ProjectStage;
     skip_untitled?: boolean;
+    skip_unchanged?: boolean;
     max_nodes?: number;
   }) {
     return request<{
@@ -305,6 +306,8 @@ export const apiClient = {
         bound_project_id: string;
         bound_project_name: string;
         bound_stage: string;
+        bound_remote_updated_at?: string;
+        bound_node_count?: number;
       }>;
     }>(`/rhtv/canvases${qs}`);
   },
@@ -351,6 +354,30 @@ export const apiClient = {
     }>(`/projects/${encodeURIComponent(projectId)}/rhtv/push`, {
       method: 'POST',
       body: JSON.stringify({}),
+    });
+  },
+
+  aiCompletePrompts(
+    projectId: string,
+    payload?: { card_id?: string; overwrite?: boolean; snapshot?: CanvasSnapshot; model?: string },
+  ) {
+    return request<{
+      success: boolean;
+      updated_count: number;
+      error_count: number;
+      updated: Array<{
+        card_id: string;
+        name: string;
+        type: string;
+        model: string;
+        prompt: string;
+        length: number;
+      }>;
+      errors: Array<{ card_id: string; name: string; type: string; error: string }>;
+      project: ProjectRecord;
+    }>(`/projects/${encodeURIComponent(projectId)}/ai-complete-prompts`, {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
     });
   },
 
@@ -484,6 +511,7 @@ export const apiClient = {
       name?: string;
       snapshot?: CanvasSnapshot;
       cover?: string;
+      preview_video?: string;
       app_config?: import('@/types/canvas').AppConfig;
     },
   ) {

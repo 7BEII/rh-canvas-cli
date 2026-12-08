@@ -669,7 +669,7 @@ function formatTime(iso: string) {
         <input
           ref="coverInput"
           type="file"
-          accept="image/*"
+          accept="image/*,video/*"
           hidden
           @change="handleCoverSelected"
         />
@@ -911,7 +911,18 @@ function formatTime(iso: string) {
           >
             <div class="proj-thumb">
               <video
-                v-if="proj.thumbnail && isVideoUrl(proj.thumbnail)"
+                v-if="proj.preview_video"
+                :src="proj.preview_video"
+                :poster="proj.thumbnail && !isVideoUrl(proj.thumbnail) ? proj.thumbnail : undefined"
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                @mouseenter="handleThumbVideoEnter"
+                @mouseleave="handleThumbVideoLeave"
+              />
+              <video
+                v-else-if="proj.thumbnail && isVideoUrl(proj.thumbnail)"
                 :src="proj.thumbnail"
                 muted
                 loop
@@ -925,6 +936,9 @@ function formatTime(iso: string) {
                 <span>◇</span>
                 <small>{{ proj.node_count }} 个节点</small>
               </div>
+              <span v-if="proj.preview_video" class="video-badge" title="已绑定演示视频，悬停播放">
+                ▶ 视频
+              </span>
               <button
                 type="button"
                 class="select-check"
@@ -1054,7 +1068,18 @@ function formatTime(iso: string) {
           >
             <div class="proj-thumb">
               <video
-                v-if="proj.thumbnail && isVideoUrl(proj.thumbnail)"
+                v-if="proj.preview_video"
+                :src="proj.preview_video"
+                :poster="proj.thumbnail && !isVideoUrl(proj.thumbnail) ? proj.thumbnail : undefined"
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                @mouseenter="handleThumbVideoEnter"
+                @mouseleave="handleThumbVideoLeave"
+              />
+              <video
+                v-else-if="proj.thumbnail && isVideoUrl(proj.thumbnail)"
                 :src="proj.thumbnail"
                 muted
                 loop
@@ -1068,6 +1093,9 @@ function formatTime(iso: string) {
                 <span>◇</span>
                 <small>{{ proj.node_count }} 个节点</small>
               </div>
+              <span v-if="proj.preview_video" class="video-badge" title="已绑定演示视频，悬停播放">
+                ▶ 视频
+              </span>
               <button
                 type="button"
                 class="select-check"
@@ -1639,6 +1667,22 @@ function formatTime(iso: string) {
   background: rgba(26, 16, 46, 0.86);
   border: 1px solid var(--accent-border);
   color: var(--accent-light);
+}
+
+.video-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(9, 11, 20, 0.78);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  color: #e9d5ff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
 }
 
 .proj-actions {

@@ -116,6 +116,11 @@ def export_project_zip(
         cover_path = _resolve_local_media({"url": cover_url}, assets, output_dir)
         if cover_path is not None:
             cover_url = f"zip://{register_file(cover_path)}"
+    preview_video_url = str(record.get("preview_video") or "").strip()
+    if preview_video_url:
+        pv_path = _resolve_local_media({"url": preview_video_url}, assets, output_dir)
+        if pv_path is not None:
+            preview_video_url = f"zip://{register_file(pv_path)}"
 
     manifest = {
         "schema_version": 1,
@@ -123,6 +128,7 @@ def export_project_zip(
         "id": record.get("id"),
         "name": record.get("name") or "未命名画布",
         "cover": cover_url,
+        "preview_video": preview_video_url,
         "rhtv_binding": record.get("rhtv_binding"),
         "app_config": record.get("app_config"),
         "exported_at": datetime.now(timezone.utc).isoformat(),
@@ -291,8 +297,18 @@ def import_project_zip(
             matched_cover = extracted_by_basename.get(unquote(Path(cover_url).name))
             if matched_cover:
                 cover_url = matched_cover["url"]
+        preview_video_url = str(raw.get("preview_video") or "").strip() if isinstance(raw, dict) else ""
+        if preview_video_url.startswith("zip://"):
+            arc_key = preview_video_url.removeprefix("zip://").replace("\\", "/").lstrip("/")
+            matched_pv = extracted_by_arc.get(arc_key) or extracted_by_basename.get(Path(arc_key).name)
+            if matched_pv:
+                preview_video_url = matched_pv["url"]
+        elif preview_video_url.startswith(("/api/assets/input/", "/api/outputs/")):
+            matched_pv = extracted_by_basename.get(unquote(Path(preview_video_url).name))
+            if matched_pv:
+                preview_video_url = matched_pv["url"]
 
-        record = projects.create(name=project_name, snapshot=snapshot, cover=cover_url)
+        record = projects.create(name=project_name, snapshot=snapshot, cover=cover_url, preview_video=preview_video_url)
         return {
             "success": True,
             "mode": "project",
@@ -431,10 +447,21 @@ def import_canvas_zip(
                 if matched_cover:
                     pcover = matched_cover["url"]
 
+            ppreview_video = str(item.get("preview_video") or "").strip()
+            if ppreview_video.startswith("zip://"):
+                arc_key = ppreview_video.removeprefix("zip://").replace("\\", "/").lstrip("/")
+                matched_pv = extracted_by_arc.get(arc_key) or extracted_by_basename.get(Path(arc_key).name)
+                if matched_pv:
+                    ppreview_video = matched_pv["url"]
+            elif ppreview_video.startswith(("/api/assets/input/", "/api/outputs/")):
+                matched_pv = extracted_by_basename.get(unquote(Path(ppreview_video).name))
+                if matched_pv:
+                    ppreview_video = matched_pv["url"]
+
             # Always create into test stage so importing never overwrites online/existing canvases
             rb = item.get("rhtv_binding") if isinstance(item.get("rhtv_binding"), dict) else None
             ac = item.get("app_config") if isinstance(item.get("app_config"), dict) else None
-            rec = projects.create(name=pname, snapshot=snapshot, stage="test", cover=pcover, rhtv_binding=rb)
+            rec = projects.create(name=pname, snapshot=snapshot, stage="test", cover=pcover, preview_video=ppreview_video, rhtv_binding=rb)
             if ac:
                 rec = projects.update(rec["id"], app_config=ac)
             created_records.append(rec)
@@ -536,12 +563,18 @@ def export_workspace_zip(
             cover_path = _resolve_local_media({"url": cover_url}, assets, output_dir)
             if cover_path is not None:
                 cover_url = f"zip://{register_file(cover_path)}"
+        preview_video_url = str(record.get("preview_video") or "").strip()
+        if preview_video_url:
+            pv_path = _resolve_local_media({"url": preview_video_url}, assets, output_dir)
+            if pv_path is not None:
+                preview_video_url = f"zip://{register_file(pv_path)}"
         exported_projects.append(
             {
                 "id": record.get("id"),
                 "name": record.get("name") or "未命名画布",
                 "stage": record.get("stage") or summary.get("stage") or "test",
                 "cover": cover_url,
+                "preview_video": preview_video_url,
                 "rhtv_binding": record.get("rhtv_binding"),
                 "app_config": record.get("app_config"),
                 "created_at": record.get("created_at"),
@@ -725,6 +758,16 @@ def import_workspace_zip(
                 matched_cover = extracted_by_basename.get(unquote(Path(pcover).name))
                 if matched_cover:
                     pcover = matched_cover["url"]
+            ppreview_video = str(item.get("preview_video") or "").strip()
+            if ppreview_video.startswith("zip://"):
+                arc_key = ppreview_video.removeprefix("zip://").replace("\\", "/").lstrip("/")
+                matched_pv = extracted_by_arc.get(arc_key) or extracted_by_basename.get(Path(arc_key).name)
+                if matched_pv:
+                    ppreview_video = matched_pv["url"]
+            elif ppreview_video.startswith(("/api/assets/input/", "/api/outputs/")):
+                matched_pv = extracted_by_basename.get(unquote(Path(ppreview_video).name))
+                if matched_pv:
+                    ppreview_video = matched_pv["url"]
             pid = str(item.get("id") or "")
             target_id = pid if (pid and pid in existing_ids) else existing_by_name.get(pname, "")
             rb = item.get("rhtv_binding") if isinstance(item.get("rhtv_binding"), dict) else None
@@ -735,12 +778,13 @@ def import_workspace_zip(
                     name=pname,
                     snapshot=snapshot,
                     cover=pcover if pcover else None,
+                    preview_video=ppreview_video if ppreview_video else None,
                     rhtv_binding=rb,
                     app_config=ac,
                 )
                 updated_count += 1
             else:
-                rec = projects.create(name=pname, snapshot=snapshot, stage=pstage, cover=pcover, rhtv_binding=rb)
+                rec = projects.create(name=pname, snapshot=snapshot, stage=pstage, cover=pcover, preview_video=ppreview_video, rhtv_binding=rb)
                 if ac:
                     rec = projects.update(rec["id"], app_config=ac)
                 imported_count += 1
@@ -829,12 +873,18 @@ def export_selected_projects_zip(
             cover_path = _resolve_local_media({"url": cover_url}, assets, output_dir)
             if cover_path is not None:
                 cover_url = f"zip://{register_file(cover_path)}"
+        preview_video_url = str(record.get("preview_video") or "").strip()
+        if preview_video_url:
+            pv_path = _resolve_local_media({"url": preview_video_url}, assets, output_dir)
+            if pv_path is not None:
+                preview_video_url = f"zip://{register_file(pv_path)}"
         exported_projects.append(
             {
                 "id": record.get("id"),
                 "name": record.get("name") or "未命名画布",
                 "stage": record.get("stage") or "test",
                 "cover": cover_url,
+                "preview_video": preview_video_url,
                 "rhtv_binding": record.get("rhtv_binding"),
                 "app_config": record.get("app_config"),
                 "created_at": record.get("created_at"),
