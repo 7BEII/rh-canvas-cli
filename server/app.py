@@ -212,9 +212,8 @@ def create_app() -> Flask:
     @app.post("/api/rhtv/sync/pull-all")
     def rhtv_sync_pull_all():
         payload: dict[str, Any] = request.get_json(silent=True) or {}
-        default_stage = str(payload.get("stage") or "online").strip().lower()
-        if default_stage not in ("online", "test"):
-            default_stage = "online"
+        # RH 同步拉取统一落入测试版本，与上线版本数据严格隔离
+        default_stage = "test"
         skip_untitled = bool(payload.get("skip_untitled", True))
         max_nodes = int(payload.get("max_nodes", 120))
         try:
@@ -234,9 +233,8 @@ def create_app() -> Flask:
         cid = str(payload.get("canvas_id") or "").strip()
         if not cid:
             return _json_error("缺少 canvas_id", 400)
-        default_stage = str(payload.get("stage") or "online").strip().lower()
-        if default_stage not in ("online", "test"):
-            default_stage = "online"
+        # RH 同步拉取统一落入测试版本，只匹配/更新 test 分区，绝不覆盖 online
+        default_stage = "test"
         skip_untitled = bool(payload.get("skip_untitled", True))
         max_nodes = int(payload.get("max_nodes", 120))
         name = str(payload.get("name") or "").strip()
@@ -259,6 +257,7 @@ def create_app() -> Flask:
                 project_store=projects,
                 meta=meta,
                 default_stage=default_stage,
+                match_stage=default_stage,
             )
             return jsonify({"success": True, **res})
         except Exception as exc:
@@ -275,11 +274,14 @@ def create_app() -> Flask:
                 rb = lp.get("rhtv_binding") if isinstance(lp.get("rhtv_binding"), dict) else {}
                 bcid = str(rb.get("canvas_id") or "").strip()
                 if bcid:
-                    bound_by_cid[bcid] = {
-                        "project_id": str(lp.get("id") or ""),
-                        "project_name": str(lp.get("name") or ""),
-                        "stage": str(lp.get("stage") or "test"),
-                    }
+                    lp_stage = str(lp.get("stage") or "test")
+                    prev = bound_by_cid.get(bcid)
+                    if prev is None or (prev.get("stage") != "test" and lp_stage == "test"):
+                        bound_by_cid[bcid] = {
+                            "project_id": str(lp.get("id") or ""),
+                            "project_name": str(lp.get("name") or ""),
+                            "stage": lp_stage,
+                        }
             canvases: list[dict[str, Any]] = []
             for idx, item in enumerate(remote_items):
                 cid = str(item.get("id") or item.get("projectUuid") or item.get("uuid") or "").strip()
@@ -340,7 +342,7 @@ def create_app() -> Flask:
                 project_store=projects,
                 meta=meta or None,
                 target_project_id=project_id,
-                default_stage=str(rec.get("stage") or "online"),
+                default_stage=str(rec.get("stage") or "test"),
                 preserve_local_meta=preserve_name,
             )
             return jsonify({"success": True, **res})
@@ -354,6 +356,8 @@ def create_app() -> Flask:
         payload: dict[str, Any] = request.get_json(silent=True) or {}
         try:
             rec = projects.get(project_id)
+            if rec.get("stage") == "online":
+                return _json_error("上线版本不支持直接拉取 RH 同步，请在测试版本拉取并测试保存后再发布上线", 400)
             rb = rec.get("rhtv_binding") if isinstance(rec.get("rhtv_binding"), dict) else {}
             raw_cid = str(payload.get("canvas_url") or payload.get("canvas_id") or rb.get("canvas_id") or "").strip()
             canvas_id = extract_rhtv_canvas_id(raw_cid) or raw_cid
@@ -364,7 +368,7 @@ def create_app() -> Flask:
                 project_store=projects,
                 meta={"name": rb.get("canvas_name") or rec.get("name")},
                 target_project_id=project_id,
-                default_stage=str(rec.get("stage") or "online"),
+                default_stage=str(rec.get("stage") or "test"),
                 preserve_local_meta=True,
             )
             return jsonify({"success": True, **res})

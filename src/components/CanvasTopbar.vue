@@ -226,12 +226,13 @@ async function handleRestartServer() {
         <Download :size="15" />
       </button>
 
-      <div v-if="projects.activeRhtvBinding?.canvas_id" class="mode-switch" :title="`已绑定 RH 画布 ${projects.activeRhtvBinding.canvas_id}（单向同步 RH 线上画布）`">
+      <div v-if="projects.activeRhtvBinding?.canvas_id" class="mode-switch" :title="`已绑定 RH 画布 ${projects.activeRhtvBinding.canvas_id}`">
         <button
+          v-if="projects.activeProjectStage !== 'online'"
           type="button"
           class="mode-pill"
           :disabled="projects.syncingRhtv || isAnyRunning"
-          title="从 RunningHub 线上画布单向拉取最新节点与产物"
+          title="从 RunningHub 线上画布单向拉取最新节点与产物到测试版本"
           @click="handlePullRhtv"
         >
           {{ projects.syncingRhtv ? '同步中…' : '↓ RH拉取' }}

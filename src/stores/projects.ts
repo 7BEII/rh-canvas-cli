@@ -131,7 +131,7 @@ export const useProjectsStore = defineStore('projects', () => {
     return res.project;
   }
 
-  async function syncPullAll(stage: ProjectStage = 'online') {
+  async function syncPullAll(stage: ProjectStage = 'test') {
     syncingRhtv.value = true;
     syncProgress.value = {
       active: true,
@@ -359,7 +359,9 @@ export const useProjectsStore = defineStore('projects', () => {
 
   async function moveProjectStage(id: string, stage: ProjectStage) {
     const res = await apiClient.setProjectStage(id, stage);
-    if (activeProjectId.value === id) {
+    // Publishing from test -> online creates/updates an independent online copy (different id),
+    // so only switch activeProjectStage when the active project itself moved.
+    if (activeProjectId.value === id && res.project.id === id) {
       activeProjectStage.value = res.project.stage === 'online' ? 'online' : 'test';
     }
     await refreshList();

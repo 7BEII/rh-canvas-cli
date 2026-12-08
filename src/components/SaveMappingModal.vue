@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Wand2,
+  Rocket,
 } from 'lucide-vue-next';
 import { useCanvasStore } from '@/stores/canvas';
 import { useProjectsStore } from '@/stores/projects';
@@ -241,7 +242,7 @@ function formatOutputOption(c: CanvasCard): string {
   return `${c.name}  (${model})`;
 }
 
-async function handleConfirmSave() {
+async function handleConfirmSave(publishOnline = false) {
   if (!projects.activeProjectId) return;
   saving.value = true;
   try {
@@ -279,9 +280,17 @@ async function handleConfirmSave() {
     };
 
     await projects.saveActive(canvas.buildSnapshot(), undefined, nextAppConfig);
-    canvas.showToast(
-      `已保存画布与映射：loadimage → ${inCard?.name || '未选'} · save_video → ${outCard?.name || '未选'}`,
-    );
+    if (publishOnline && projects.activeProjectStage !== 'online') {
+      await projects.publishProject(projects.activeProjectId);
+      canvas.showToast(
+        `已保存并发布到上线版本（测试版独立保留）：loadimage → ${inCard?.name || '未选'} · save_video → ${outCard?.name || '未选'}`,
+      );
+    } else {
+      const stageLabel = projects.activeProjectStage === 'online' ? '上线版本' : '测试版本';
+      canvas.showToast(
+        `已保存到${stageLabel}：loadimage → ${inCard?.name || '未选'} · save_video → ${outCard?.name || '未选'}`,
+      );
+    }
     emit('close');
   } catch (err: any) {
     canvas.showToast(`保存失败：${err?.message || '未知错误'}`);
@@ -420,9 +429,19 @@ async function handleConfirmSave() {
         </button>
         <div class="foot-right">
           <button type="button" class="btn" @click="emit('close')">取消</button>
-          <button type="button" class="btn primary" :disabled="saving" @click="handleConfirmSave">
+          <template v-if="projects.activeProjectStage !== 'online'">
+            <button type="button" class="btn" :disabled="saving" @click="handleConfirmSave(false)">
+              <Sparkles :size="13" />
+              <span>{{ saving ? '保存中…' : '仅保存测试版' }}</span>
+            </button>
+            <button type="button" class="btn primary" :disabled="saving" @click="handleConfirmSave(true)">
+              <Rocket :size="13" />
+              <span>{{ saving ? '发布中…' : '保存并发布上线' }}</span>
+            </button>
+          </template>
+          <button v-else type="button" class="btn primary" :disabled="saving" @click="handleConfirmSave(false)">
             <Sparkles :size="13" />
-            <span>{{ saving ? '保存中…' : '确认并保存画布' }}</span>
+            <span>{{ saving ? '保存中…' : '确认并保存上线版' }}</span>
           </button>
         </div>
       </footer>

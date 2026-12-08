@@ -880,7 +880,8 @@ class RhtvMcpClient:
         project_store: Any,
         meta: dict[str, Any] | None = None,
         target_project_id: str | None = None,
-        default_stage: str = "online",
+        default_stage: str = "test",
+        match_stage: str | None = None,
         preserve_local_meta: bool = False,
     ) -> dict[str, Any]:
         cid = extract_rhtv_canvas_id(canvas_id) or str(canvas_id).strip()
@@ -905,6 +906,7 @@ class RhtvMcpClient:
 
         existing = None
         matched_by = "none"
+        search_stage = match_stage or default_stage
         if target_project_id:
             try:
                 existing = project_store.get(target_project_id)
@@ -912,11 +914,11 @@ class RhtvMcpClient:
             except Exception:
                 existing = None
         if existing is None:
-            existing = project_store.find_by_rhtv_canvas_id(cid)
+            existing = project_store.find_by_rhtv_canvas_id(cid, stage=search_stage)
             if existing is not None:
                 matched_by = "canvas_id"
         if existing is None and raw_meta_name:
-            existing = project_store.find_by_exact_name(raw_meta_name, skip_bound_other_cid=cid)
+            existing = project_store.find_by_exact_name(raw_meta_name, skip_bound_other_cid=cid, stage=search_stage)
             if existing is not None:
                 matched_by = "exact_name"
         if existing is None and raw_meta_name and hasattr(project_store, "find_by_normalized_name"):
@@ -924,6 +926,7 @@ class RhtvMcpClient:
                 raw_meta_name,
                 skip_bound=True,
                 skip_bound_other_cid=cid,
+                stage=search_stage,
             )
             if existing is not None:
                 matched_by = "normalized_name"
@@ -1003,7 +1006,7 @@ class RhtvMcpClient:
         self,
         project_store: Any,
         *,
-        default_stage: str = "online",
+        default_stage: str = "test",
         skip_untitled: bool = True,
         max_nodes: int = 120,
     ) -> dict[str, Any]:
@@ -1032,6 +1035,7 @@ class RhtvMcpClient:
                     project_store=project_store,
                     meta={**item, "_remote_order": idx},
                     default_stage=default_stage,
+                    match_stage=default_stage,
                 )
                 brief = {
                     "project_id": res["project_id"],

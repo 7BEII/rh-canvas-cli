@@ -152,12 +152,12 @@ async function handleRestartServer() {
 async function handleSyncRhtvAll() {
   if (projectsStore.syncingRhtv) return;
   try {
-    canvasStore.showToast('正在通过 RHTV MCP 拉取最新全部 RH 画布…');
-    const res = await projectsStore.syncPullAll('online');
+    canvasStore.showToast('正在通过 RHTV MCP 拉取最新全部 RH 画布到测试版本…');
+    const res = await projectsStore.syncPullAll('test');
     const parts = [`新增 ${res.created_count}`, `更新 ${res.updated_count}`];
     if (res.skipped_count > 0) parts.push(`跳过 ${res.skipped_count}`);
     if (res.error_count > 0) parts.push(`失败 ${res.error_count}`);
-    canvasStore.showToast(`RH 画布同步完成：${parts.join(' · ')}`);
+    canvasStore.showToast(`RH 画布已同步到测试版本：${parts.join(' · ')}`);
   } catch (err: any) {
     canvasStore.showToast(`同步 RH 画布失败：${err?.message || 'MCP 未就绪'}`);
   }
@@ -207,7 +207,7 @@ async function handlePublish(project: ProjectSummary) {
   busyId.value = project.id;
   try {
     await projectsStore.publishProject(project.id);
-    canvasStore.showToast(`已上架「${project.name}」到上线版本`);
+    canvasStore.showToast(`已发布「${project.name}」到上线版本（测试版本数据独立保留）`);
   } catch (err: any) {
     canvasStore.showToast(err?.message || '上架失败');
   } finally {
@@ -221,7 +221,7 @@ async function handleUnpublish(project: ProjectSummary) {
   busyId.value = project.id;
   try {
     await projectsStore.unpublishProject(project.id);
-    canvasStore.showToast(`已将「${project.name}」下架到测试版本`);
+    canvasStore.showToast(`已将「${project.name}」从上线版本下架`);
   } catch (err: any) {
     canvasStore.showToast(err?.message || '下架失败');
   } finally {
@@ -638,7 +638,7 @@ function formatTime(iso: string) {
           class="btn"
           type="button"
           :disabled="projectsStore.syncingRhtv"
-          title="通过官方 RHTV MCP 一键拉取 RunningHub 线上最新画布并建立双向绑定"
+          title="通过官方 RHTV MCP 一键拉取 RunningHub 线上最新画布到测试版本（与上线版本数据隔离）"
           @click="handleSyncRhtvAll"
         >
           <RefreshCw :size="14" :class="{ spin: projectsStore.syncingRhtv }" />

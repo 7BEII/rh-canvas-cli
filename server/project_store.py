@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -474,6 +475,10 @@ class ProjectStore:
         }
         if stage == STAGE_ONLINE:
             summary["app_config"] = normalize_app_config(record.get("app_config"), record, strict=False)
+        if isinstance(record.get("source_test_id"), str) and record.get("source_test_id"):
+            summary["source_test_id"] = record["source_test_id"]
+        if isinstance(record.get("published_online_id"), str) and record.get("published_online_id"):
+            summary["published_online_id"] = record["published_online_id"]
         if isinstance(record.get("rhtv_binding"), dict):
             rb = record["rhtv_binding"]
             summary["rhtv_binding"] = {
@@ -588,12 +593,13 @@ class ProjectStore:
             self._atomic_write(path, record)
             return record
 
-    def find_by_rhtv_canvas_id(self, canvas_id: str) -> dict[str, Any] | None:
+    def find_by_rhtv_canvas_id(self, canvas_id: str, *, stage: str | None = None) -> dict[str, Any] | None:
         target = str(canvas_id or "").strip()
         if not target:
             return None
+        stages = (normalize_stage(stage, strict=True),) if stage else VALID_STAGES
         with self._lock:
-            for st in VALID_STAGES:
+            for st in stages:
                 folder = self._dir_for_stage(st)
                 if not folder.exists():
                     continue
@@ -607,14 +613,21 @@ class ProjectStore:
                         return rec
         return None
 
-    def find_by_exact_name(self, name: str, *, skip_bound_other_cid: str | None = None) -> dict[str, Any] | None:
+    def find_by_exact_name(
+        self,
+        name: str,
+        *,
+        skip_bound_other_cid: str | None = None,
+        stage: str | None = None,
+    ) -> dict[str, Any] | None:
         target = _sanitize_name(name)
         if not target or target == DEFAULT_PROJECT_NAME:
             return None
         other_cid = str(skip_bound_other_cid or "").strip()
+        stages = (normalize_stage(stage, strict=True),) if stage else VALID_STAGES
         fallback: dict[str, Any] | None = None
         with self._lock:
-            for st in VALID_STAGES:
+            for st in stages:
                 folder = self._dir_for_stage(st)
                 if not folder.exists():
                     continue
@@ -649,6 +662,7 @@ class ProjectStore:
         *,
         skip_bound: bool = True,
         skip_bound_other_cid: str | None = None,
+        stage: str | None = None,
     ) -> dict[str, Any] | None:
         target_exact = _sanitize_name(name)
         if not target_exact or target_exact == DEFAULT_PROJECT_NAME:
@@ -657,9 +671,10 @@ class ProjectStore:
         if not target_norm:
             return None
         other_cid = str(skip_bound_other_cid or "").strip()
+        stages = (normalize_stage(stage, strict=True),) if stage else VALID_STAGES
         fallback: dict[str, Any] | None = None
         with self._lock:
-            for st in VALID_STAGES:
+            for st in stages:
                 folder = self._dir_for_stage(st)
                 if not folder.exists():
                     continue
@@ -683,6 +698,89 @@ class ProjectStore:
                         fallback = rec
         return fallback
 
+    def _find_published_online_for_test(self, test_record: dict[str, Any]) -> tuple[dict[str, Any], Path] | None:
+        test_id = str(test_record.get("id") or "").strip()
+        linked_id = str(test_record.get("published_online_id") or "").strip()
+        if linked_id and PROJECT_ID_PATTERN.match(linked_id):
+            linked_path = self.online_dir / f"{linked_id}.json"
+            if linked_path.exists():
+                try:
+                    return self._read_record(linked_path, stage=STAGE_ONLINE), linked_path
+                except ProjectCorruptError:
+                    pass
+        if not test_id or not self.online_dir.exists():
+            return None
+        for path in self.online_dir.glob("canvas-*.json"):
+            try:
+                rec = self._read_record(path, stage=STAGE_ONLINE)
+            except ProjectCorruptError:
+                continue
+            if str(rec.get("source_test_id") or "").strip() == test_id:
+                return rec, path
+        return None
+
+    def publish_to_online(self, test_project_id: str) -> dict[str, Any]:
+        """Publish an independent snapshot from test/ into online/ while keeping test/ intact."""
+        with self._lock:
+            current_stage, src_path = self._locate(test_project_id)
+            test_record = self._read_record(src_path, stage=current_stage)
+            if current_stage == STAGE_ONLINE:
+                return test_record
+
+            now = _now_iso()
+            existing_match = self._find_published_online_for_test(test_record)
+            existing_online = existing_match[0] if existing_match else None
+
+            online_id = str(existing_online["id"]) if existing_online else f"canvas-{uuid4().hex}"
+            online_path = self._path_for_stage(online_id, STAGE_ONLINE)
+
+            snap_copy = copy.deepcopy(test_record.get("snapshot") or _default_snapshot())
+            online_record: dict[str, Any] = {
+                "schema_version": test_record.get("schema_version", SCHEMA_VERSION),
+                "id": online_id,
+                "name": _sanitize_name(test_record.get("name") or DEFAULT_PROJECT_NAME),
+                "stage": STAGE_ONLINE,
+                "source_test_id": test_record["id"],
+                "created_at": str((existing_online or {}).get("created_at") or now),
+                "updated_at": now,
+                "node_count": _count_nodes(snap_copy),
+                "snapshot": snap_copy,
+            }
+            clean_cover = str(test_record.get("cover") or "").strip()
+            if clean_cover:
+                online_record["cover"] = clean_cover
+            if isinstance(test_record.get("rhtv_binding"), dict):
+                online_record["rhtv_binding"] = copy.deepcopy(test_record["rhtv_binding"])
+
+            # Merge app_config: keep stable online app_id if already published, update inputs/outputs/desc from test
+            raw_cfg: dict[str, Any] = {}
+            if isinstance(test_record.get("app_config"), dict):
+                raw_cfg = copy.deepcopy(test_record["app_config"])
+            elif existing_online and isinstance(existing_online.get("app_config"), dict):
+                raw_cfg = copy.deepcopy(existing_online["app_config"])
+            if existing_online and isinstance(existing_online.get("app_config"), dict):
+                prev_app_id = str(existing_online["app_config"].get("app_id") or "").strip()
+                if prev_app_id:
+                    raw_cfg["app_id"] = prev_app_id
+
+            cfg = normalize_app_config(raw_cfg, online_record, strict=False)
+            existing_ids = {
+                str(p.get("app_config", {}).get("app_id") or "").lower()
+                for p in self.list(stage=STAGE_ONLINE)
+                if p.get("id") != online_id
+            }
+            if cfg["app_id"].lower() in existing_ids:
+                cfg["app_id"] = default_app_id_for_project(online_id)
+            online_record["app_config"] = cfg
+
+            self._atomic_write(online_path, online_record)
+
+            # Record link on the test copy without touching its snapshot/content
+            test_record["published_online_id"] = online_id
+            test_record["published_at"] = now
+            self._atomic_write(src_path, test_record)
+            return online_record
+
     def move_stage(self, project_id: str, target_stage: str) -> dict[str, Any]:
         with self._lock:
             norm_target = normalize_stage(target_stage, strict=True)
@@ -690,18 +788,29 @@ class ProjectStore:
             record = self._read_record(src_path, stage=current_stage)
             if current_stage == norm_target:
                 return record
+            if current_stage == STAGE_TEST and norm_target == STAGE_ONLINE:
+                return self.publish_to_online(project_id)
+
+            # Unpublishing from online -> test:
+            # If the linked source test project still exists, remove the online copy and keep test intact.
+            source_test_id = str(record.get("source_test_id") or "").strip()
+            if source_test_id and PROJECT_ID_PATTERN.match(source_test_id):
+                test_path = self.test_dir / f"{source_test_id}.json"
+                if test_path.exists():
+                    try:
+                        test_rec = self._read_record(test_path, stage=STAGE_TEST)
+                        if test_rec.get("published_online_id") == project_id:
+                            test_rec.pop("published_online_id", None)
+                            self._atomic_write(test_path, test_rec)
+                        if src_path.exists():
+                            src_path.unlink()
+                        return test_rec
+                    except ProjectCorruptError:
+                        pass
+
+            # Legacy standalone online project without a test twin: move it to test/ so data is preserved.
             record["stage"] = norm_target
-            if norm_target == STAGE_ONLINE:
-                cfg = normalize_app_config(record.get("app_config"), record, strict=False)
-                # Ensure app_id does not collide with another online project
-                existing_ids = {
-                    str(p.get("app_config", {}).get("app_id") or "").lower()
-                    for p in self.list(stage=STAGE_ONLINE)
-                    if p.get("id") != project_id
-                }
-                if cfg["app_id"].lower() in existing_ids:
-                    cfg["app_id"] = default_app_id_for_project(project_id)
-                record["app_config"] = cfg
+            record.pop("source_test_id", None)
             record["updated_at"] = _now_iso()
             dst_path = self._path_for_stage(project_id, norm_target)
             self._atomic_write(dst_path, record)

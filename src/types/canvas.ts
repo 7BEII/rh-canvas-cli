@@ -155,6 +155,8 @@ export interface ProjectSummary {
   node_count: number;
   thumbnail?: string;
   has_custom_cover?: boolean;
+  source_test_id?: string;
+  published_online_id?: string;
   rhtv_binding?: RhtvBinding;
   app_config?: AppConfig;
 }
