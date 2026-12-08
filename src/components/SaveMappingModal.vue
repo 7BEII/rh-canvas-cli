@@ -11,6 +11,8 @@ import {
   ArrowRight,
   Wand2,
   Rocket,
+  Check,
+  ZoomIn,
 } from 'lucide-vue-next';
 import { useCanvasStore } from '@/stores/canvas';
 import { useProjectsStore } from '@/stores/projects';
@@ -26,6 +28,36 @@ const projects = useProjectsStore();
 const saving = ref(false);
 const selectedInputId = ref('');
 const selectedOutputId = ref('');
+const zoomPreview = ref<{ url: string; name: string; isVideo: boolean } | null>(null);
+
+function isVideoUrl(url: string): boolean {
+  return /\.(mp4|mov|webm|mkv)(\?|$)/i.test(url);
+}
+
+function openZoomPreview(card: CanvasCard) {
+  const url = cardMediaUrl(card);
+  if (!url) return;
+  zoomPreview.value = {
+    url,
+    name: card.name || card.id,
+    isVideo: isVideoUrl(url),
+  };
+}
+
+function sortByCanvasOrder(cards: CanvasCard[]): CanvasCard[] {
+  return [...cards].sort((a, b) => {
+    const ax = Number(a.x ?? 0);
+    const bx = Number(b.x ?? 0);
+    const ay = Number(a.y ?? 0);
+    const by = Number(b.y ?? 0);
+    // Group nodes in roughly the same vertical column (~180px), then sort top-to-bottom
+    const colA = Math.round(ax / 180);
+    const colB = Math.round(bx / 180);
+    if (colA !== colB) return colA - colB;
+    if (ay !== by) return ay - by;
+    return ax - bx;
+  });
+}
 
 function cardMediaUrl(card?: CanvasCard | null): string {
   if (!card?.results?.length) return '';
@@ -79,19 +111,21 @@ const cardById = computed(() => {
 });
 
 const inputCandidates = computed(() =>
-  canvas.cards.filter((c) => {
-    if (c.type !== 'source') return false;
-    const mk = c.mediaKind || c.results?.[0]?.kind || 'image';
-    return mk === 'image';
-  }),
+  sortByCanvasOrder(
+    canvas.cards.filter((c) => {
+      if (c.type !== 'source') return false;
+      const mk = c.mediaKind || c.results?.[0]?.kind || 'image';
+      return mk === 'image';
+    }),
+  ),
 );
 
 const outputCandidates = computed(() => {
   const videos = canvas.cards.filter(
     (c) => (c.type === 'video' || c.type === 'transition' || c.type === 'videoEdit' || c.type === 'save') && !isDepthVideo(c),
   );
-  if (videos.length) return videos;
-  return canvas.cards.filter((c) => c.type === 'image');
+  if (videos.length) return sortByCanvasOrder(videos);
+  return sortByCanvasOrder(canvas.cards.filter((c) => c.type === 'image'));
 });
 
 function autoDetectDefaults() {
@@ -170,6 +204,10 @@ function autoDetectDefaults() {
 function handleModalKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     e.preventDefault();
+    if (zoomPreview.value) {
+      zoomPreview.value = null;
+      return;
+    }
     emit('close');
   } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !saving.value) {
     e.preventDefault();
@@ -227,19 +265,19 @@ const inputLooksSuspicious = computed(() => {
   return '';
 });
 
-function formatInputOption(c: CanvasCard): string {
-  const reachTag = selectedOutputId.value && canReach(c.id, selectedOutputId.value) ? '✓ 已连视频' : '未连视频';
+function inputReachLabel(c: CanvasCard): { ok: boolean; text: string } {
+  const ok = Boolean(selectedOutputId.value && canReach(c.id, selectedOutputId.value));
   const nextNames = (adjMap.value.get(c.id) || [])
     .map((id) => cardById.value.get(id)?.name)
     .filter(Boolean)
     .slice(0, 2)
     .join(' / ');
-  return `${c.name}  [${reachTag}${nextNames ? ` → ${nextNames}` : ''}]`;
+  if (!ok) return { ok: false, text: nextNames ? `未连视频 → ${nextNames}` : '未连视频' };
+  return { ok: true, text: nextNames ? `✓ → ${nextNames}` : '✓ 已连视频' };
 }
 
-function formatOutputOption(c: CanvasCard): string {
-  const model = c.rhtv?.model_code || c.model || c.type;
-  return `${c.name}  (${model})`;
+function outputModelLabel(c: CanvasCard): string {
+  return String(c.rhtv?.model_code || c.model || c.type);
 }
 
 async function handleConfirmSave(publishOnline = false) {
@@ -326,23 +364,65 @@ async function handleConfirmSave(publishOnline = false) {
         <section class="slot-box">
           <div class="slot-head">
             <span class="slot-key in"><ImageIcon :size="13" /> loadimage</span>
-            <span class="slot-desc">小程序用户上传照片写入此节点</span>
+            <span class="slot-desc">小程序用户上传照片写入此节点（按画布位置从左到右、从上到下编号）</span>
           </div>
-          <select v-model="selectedInputId" class="field slot-select">
-            <option value="">-- 请选择用户输入图片节点 --</option>
-            <option v-for="c in inputCandidates" :key="c.id" :value="c.id">
-              {{ formatInputOption(c) }}
-            </option>
-          </select>
+
+          <div v-if="inputCandidates.length" class="node-grid">
+            <div
+              v-for="(c, idx) in inputCandidates"
+              :key="c.id"
+              class="node-pick-card"
+              :class="{ active: selectedInputId === c.id }"
+              role="button"
+              tabindex="0"
+              @click="selectedInputId = c.id"
+              @keydown.enter.prevent="selectedInputId = c.id"
+            >
+              <div class="pick-thumb">
+                <img
+                  v-if="cardMediaUrl(c)"
+                  :src="cardMediaUrl(c)"
+                  :alt="c.name"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                />
+                <ImageIcon v-else :size="22" class="muted-ico" />
+                <span class="order-badge">#{{ idx + 1 }}</span>
+                <span v-if="selectedInputId === c.id" class="picked-badge" title="已选中">
+                  <Check :size="11" />
+                </span>
+                <button
+                  v-if="cardMediaUrl(c)"
+                  type="button"
+                  class="zoom-btn"
+                  title="查看大图"
+                  @click.stop="openZoomPreview(c)"
+                >
+                  <ZoomIn :size="12" />
+                </button>
+              </div>
+              <div class="pick-info">
+                <div class="pick-name" :title="c.name">{{ c.name }}</div>
+                <div
+                  class="pick-sub"
+                  :class="{ ok: inputReachLabel(c).ok, warn: !inputReachLabel(c).ok }"
+                  :title="inputReachLabel(c).text"
+                >
+                  {{ inputReachLabel(c).text }}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="empty-candidates">当前画布没有可选的输入图片节点</div>
 
           <div v-if="selectedInputCard" class="preview-row">
-            <div class="thumb-box">
+            <div class="thumb-box" @click="openZoomPreview(selectedInputCard)">
               <img v-if="selectedInputThumb" :src="selectedInputThumb" :alt="selectedInputCard.name" referrerpolicy="no-referrer" />
               <ImageIcon v-else :size="20" class="muted-ico" />
             </div>
             <div class="preview-meta">
               <div class="node-name-line">
-                <strong>{{ selectedInputCard.name }}</strong>
+                <strong>#{{ inputCandidates.findIndex((x) => x.id === selectedInputCard?.id) + 1 }} {{ selectedInputCard.name }}</strong>
                 <span class="node-id-tag">{{ selectedInputCard.rhtv?.node_key || selectedInputCard.id }}</span>
               </div>
               <div class="node-flow-line">
@@ -358,34 +438,78 @@ async function handleConfirmSave(publishOnline = false) {
         <section class="slot-box">
           <div class="slot-head">
             <span class="slot-key out"><Film :size="13" /> {{ outputSlotKey }}</span>
-            <span class="slot-desc">小程序最终返回给用户的成品视频节点</span>
+            <span class="slot-desc">小程序最终返回给用户的成品节点（点击缩略图切换）</span>
           </div>
-          <select v-model="selectedOutputId" class="field slot-select">
-            <option value="">-- 请选择最终输出视频节点 --</option>
-            <option v-for="c in outputCandidates" :key="c.id" :value="c.id">
-              {{ formatOutputOption(c) }}
-            </option>
-          </select>
+
+          <div v-if="outputCandidates.length" class="node-grid">
+            <div
+              v-for="(c, idx) in outputCandidates"
+              :key="c.id"
+              class="node-pick-card out-card"
+              :class="{ active: selectedOutputId === c.id }"
+              role="button"
+              tabindex="0"
+              @click="selectedOutputId = c.id"
+              @keydown.enter.prevent="selectedOutputId = c.id"
+            >
+              <div class="pick-thumb">
+                <video
+                  v-if="cardMediaUrl(c) && isVideoUrl(cardMediaUrl(c))"
+                  :src="cardMediaUrl(c)"
+                  muted
+                  playsinline
+                  preload="metadata"
+                />
+                <img
+                  v-else-if="cardMediaUrl(c)"
+                  :src="cardMediaUrl(c)"
+                  :alt="c.name"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                />
+                <Film v-else :size="22" class="muted-ico" />
+                <span class="order-badge">#{{ idx + 1 }}</span>
+                <span v-if="selectedOutputId === c.id" class="picked-badge out" title="已选中">
+                  <Check :size="11" />
+                </span>
+                <button
+                  v-if="cardMediaUrl(c)"
+                  type="button"
+                  class="zoom-btn"
+                  title="查看大图/视频"
+                  @click.stop="openZoomPreview(c)"
+                >
+                  <ZoomIn :size="12" />
+                </button>
+              </div>
+              <div class="pick-info">
+                <div class="pick-name" :title="c.name">{{ c.name }}</div>
+                <div class="pick-sub" :title="outputModelLabel(c)">{{ outputModelLabel(c) }}</div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="empty-candidates">当前画布没有可选的输出节点</div>
 
           <div v-if="selectedOutputCard" class="preview-row">
-            <div class="thumb-box">
+            <div class="thumb-box" @click="openZoomPreview(selectedOutputCard)">
               <video
-                v-if="selectedOutputThumb && /\.(mp4|mov|webm|mkv)(\?|$)/i.test(selectedOutputThumb)"
+                v-if="selectedOutputThumb && isVideoUrl(selectedOutputThumb)"
                 :src="selectedOutputThumb"
                 muted
                 playsinline
+                preload="metadata"
               />
               <img v-else-if="selectedOutputThumb" :src="selectedOutputThumb" :alt="selectedOutputCard.name" referrerpolicy="no-referrer" />
               <Film v-else :size="20" class="muted-ico" />
             </div>
             <div class="preview-meta">
               <div class="node-name-line">
-                <strong>{{ selectedOutputCard.name }}</strong>
+                <strong>#{{ outputCandidates.findIndex((x) => x.id === selectedOutputCard?.id) + 1 }} {{ selectedOutputCard.name }}</strong>
                 <span class="node-id-tag">{{ selectedOutputCard.rhtv?.node_key || selectedOutputCard.id }}</span>
               </div>
               <div class="node-flow-line">
                 <span>模型：</span>
-                <span>{{ selectedOutputCard.rhtv?.model_code || selectedOutputCard.model || selectedOutputCard.type }}</span>
+                <span>{{ outputModelLabel(selectedOutputCard) }}</span>
               </div>
             </div>
           </div>
@@ -446,6 +570,22 @@ async function handleConfirmSave(publishOnline = false) {
         </div>
       </footer>
     </div>
+
+    <!-- Lightbox zoom preview -->
+    <div v-if="zoomPreview" class="zoom-mask" @pointerdown.self="zoomPreview = null">
+      <div class="zoom-card" @pointerdown.stop>
+        <div class="zoom-head">
+          <span>{{ zoomPreview.name }}</span>
+          <button type="button" class="close-btn" title="关闭预览" @click="zoomPreview = null">
+            <X :size="16" />
+          </button>
+        </div>
+        <div class="zoom-media">
+          <video v-if="zoomPreview.isVideo" :src="zoomPreview.url" controls autoplay muted playsinline />
+          <img v-else :src="zoomPreview.url" :alt="zoomPreview.name" referrerpolicy="no-referrer" />
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -462,8 +602,9 @@ async function handleConfirmSave(publishOnline = false) {
 }
 
 .modal-card {
-  width: 540px;
+  width: 720px;
   max-width: 100%;
+  max-height: 90vh;
   background: var(--panel);
   border: 1px solid var(--line-strong);
   border-radius: 18px;
@@ -539,6 +680,8 @@ async function handleConfirmSave(publishOnline = false) {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .slot-box {
@@ -585,9 +728,211 @@ async function handleConfirmSave(publishOnline = false) {
   color: var(--muted);
 }
 
-.slot-select {
+.node-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+  max-height: 224px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.node-pick-card {
+  border-radius: 10px;
+  background: var(--bg-primary);
+  border: 1.5px solid var(--line);
+  overflow: hidden;
   cursor: pointer;
-  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.node-pick-card:hover {
+  border-color: rgba(103, 232, 249, 0.55);
+  transform: translateY(-1px);
+}
+
+.node-pick-card.active {
+  border-color: #22d3ee;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.22);
+}
+
+.node-pick-card.out-card:hover {
+  border-color: rgba(252, 211, 77, 0.55);
+}
+
+.node-pick-card.out-card.active {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.24);
+}
+
+.pick-thumb {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.pick-thumb img,
+.pick-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.order-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(9, 11, 20, 0.78);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
+}
+
+.picked-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #06b6d4;
+  color: #041016;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.picked-badge.out {
+  background: #f59e0b;
+}
+
+.zoom-btn {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(9, 11, 20, 0.74);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.node-pick-card:hover .zoom-btn {
+  opacity: 1;
+}
+
+.zoom-btn:hover {
+  background: rgba(9, 11, 20, 0.94);
+}
+
+.pick-info {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pick-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pick-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pick-sub.ok {
+  color: #6ee7b7;
+}
+
+.pick-sub.warn {
+  color: #fcd34d;
+}
+
+.empty-candidates {
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--bg-primary);
+  border: 1px dashed var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.zoom-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(4, 4, 12, 0.84);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.zoom-card {
+  max-width: min(820px, 92vw);
+  max-height: 88vh;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow);
+}
+
+.zoom-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.zoom-media {
+  padding: 12px;
+  display: grid;
+  place-items: center;
+  background: #06060d;
+  overflow: auto;
+}
+
+.zoom-media img,
+.zoom-media video {
+  max-width: 100%;
+  max-height: 74vh;
+  border-radius: 8px;
+  display: block;
 }
 
 .preview-row {
@@ -610,6 +955,7 @@ async function handleConfirmSave(publishOnline = false) {
   overflow: hidden;
   display: grid;
   place-items: center;
+  cursor: zoom-in;
 }
 
 .thumb-box img,
